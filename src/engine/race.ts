@@ -2,14 +2,12 @@ import { clean, middle, thin } from './clean';
 import { consensus } from './consensus';
 import { byDistance, findLoop } from './laps';
 import { match, type Match } from './match';
+import { bringIn, distancesAt, lapOrigins, linesAt, saveLaps, SHORTEST_ROUTE } from './place';
 import { Plane } from './plane';
 import { Route } from './route';
 import { OVERRUN, readSession, type Session } from './session';
 import { RaceError, type Recording, type Track } from './types';
 import { type Gap, gapBetween, rangeOf, type Range } from './verdict';
-
-/** Sections shorter than this say more about GPS than about running. */
-const SHORTEST_ROUTE = 150;
 
 /** One go at the route: a whole recording, or one lap of it. */
 export interface Attempt {
@@ -30,12 +28,14 @@ export interface Race {
   start: number;
   /** Distance from the start line to the finish. */
   length: number;
+  /** Metres each line was moved from where it was asked for, to stay on recorded ground. */
+  moved: { start: number; finish: number };
   leftOut: { name: string; why: string }[];
 }
 
 export interface RaceOptions {
   draws?: number;
-  /** A place on the ground for the start line, and for the finish on open routes. */
+  /** Places on the ground for the lines. A loop needs only a start, an open route needs both. */
   startAt?: { lat: number; lon: number };
   finishAt?: { lat: number; lon: number };
 }
@@ -48,37 +48,57 @@ export function setUpRace(recordings: readonly Recording[], options: RaceOptions
 
   const { first, members, leftOut } = shareARoute(tracks);
   const { route, matches } = consensus(first, members);
-  const place = (at: { lat: number; lon: number }) => distancesAt(route, plane, at);
 
   const spans = matches.map(reach);
   let start: number;
   let length: number;
   if (route.closed) {
     length = route.length;
-    start = options.startAt ? place(options.startAt)[0]! : lapLine(spans[0]!, length);
+    start = lapLine(spans[0]!, length);
+    if (options.startAt) {
+      const asked = distancesAt(route, plane, options.startAt)[0];
+      if (asked === undefined) throw new RaceError('That line is not on the route.');
+      start = asked;
+    }
+  } else if (options.startAt && options.finishAt) {
+    const lines = linesAt(route, plane, options.startAt, options.finishAt);
+    start = lines.start;
+    length = lines.finish - start;
   } else {
     const low = Math.max(...spans.map((s) => s[0]));
     const high = Math.min(...spans.map((s) => s[1]));
     // Step in from the ends, where people are still setting off or slowing down.
     const margin = Math.min(15, (high - low) * 0.05);
-    start = options.startAt ? place(options.startAt)[0]! : low + margin;
-    length = (options.finishAt ? place(options.finishAt).at(-1)! : high - margin) - start;
+    start = low + margin;
+    length = high - margin - start;
   }
   if (!(length >= SHORTEST_ROUTE)) throw new RaceError('These recordings share too little of the same route to race.');
 
-  const laps = spans.map((span) => (route.closed ? lapOrigins(span, start, length) : [start]));
-  const attemptsInLine = route.closed ? laps.reduce((n, l) => n + l.length, 0) : members.length;
-  if (attemptsInLine < 2) throw new RaceError('Only one attempt was found. A race needs at least two.');
+  const likely = route.closed ? spans.reduce((n, [low, high]) => n + Math.max(1, Math.round((high - low) / length)), 0) : members.length;
+  const read: { track: Track; session: Session }[] = [];
+  members.forEach((track, i) => {
+    const session = readSession(track, route, matches[i]!, { draws: options.draws, attempts: likely });
+    if (session) read.push({ track, session });
+    else leftOut.push({ name: track.name, why: 'Too little of it is on the route.' });
+  });
+
+  const asked = { start, finish: start + length };
+  const sessions = read.map((r) => r.session);
+  let short = new Set<Session>();
+  if (route.closed) start = saveLaps(sessions, start, length);
+  else {
+    const line = bringIn(sessions, start, start + length);
+    ({ start, short } = line);
+    length = line.finish - start;
+  }
+  const moved = { start: Math.abs(start - asked.start), finish: Math.abs(start + length - asked.finish) };
 
   const attempts: Attempt[] = [];
-  members.forEach((track, i) => {
-    const session = readSession(track, route, matches[i]!, { draws: options.draws, attempts: attemptsInLine });
-    if (!session) {
-      leftOut.push({ name: track.name, why: 'Too little of it is on the route.' });
-      return;
-    }
-    laps[i]!.forEach((origin, k) => {
-      const many = laps[i]!.length > 1;
+  for (const { track, session } of read) {
+    const origins = short.has(session) ? [] : route.closed ? lapOrigins(session, start, length) : [start];
+    if (origins.length === 0) leftOut.push({ name: track.name, why: "It doesn't cover the whole race." });
+    const many = origins.length > 1;
+    origins.forEach((origin, k) => {
       attempts.push({
         id: many ? `${track.id}#${k + 1}` : track.id,
         name: many ? `Lap ${k + 1}` : track.name,
@@ -87,8 +107,9 @@ export function setUpRace(recordings: readonly Recording[], options: RaceOptions
         origin,
       });
     });
-  });
-  return { plane, route, attempts, start, length, leftOut };
+  }
+  if (attempts.length < 2) throw new RaceError('Only one attempt was found. A race needs at least two.');
+  return { plane, route, attempts, start, length, moved, leftOut };
 }
 
 /** Seconds from the start line to a line `distance` metres on, one value per draw. */
@@ -169,34 +190,4 @@ function reach(m: Match): [number, number] {
 function lapLine([low, high]: [number, number], lap: number): number {
   const laps = Math.max(1, Math.floor((high - low + OVERRUN) / lap));
   return low + (high - low - laps * lap) / 2;
-}
-
-/** Where each full lap begins. A few metres short at either end still counts. */
-function lapOrigins([low, high]: [number, number], start: number, lap: number): number[] {
-  const out: number[] = [];
-  for (let k = Math.ceil((low - OVERRUN + 2 - start) / lap); start + (k + 1) * lap <= high + OVERRUN - 2; k++) out.push(start + k * lap);
-  return out;
-}
-
-/**
- * Every distance at which the route passes a place on the ground, in order. A
- * loop recorded once passes its own start line again at the end, so a place can
- * mean more than one distance.
- */
-export function distancesAt(route: Route, plane: Plane, at: { lat: number; lon: number }): number[] {
-  const p = plane.to(at.lat, at.lon);
-  const here = new Float64Array(4);
-  const passes: { s: number; d: number }[] = [];
-  let inside = false;
-  for (let s = 0; s <= route.length; s += 0.5) {
-    route.sample(s, here);
-    const d = Math.hypot(here[0]! - p.x, here[1]! - p.y);
-    if (d > 30) inside = false;
-    else if (!inside) {
-      inside = true;
-      passes.push({ s, d });
-    } else if (d < passes.at(-1)!.d) passes[passes.length - 1] = { s, d };
-  }
-  if (passes.length === 0) throw new RaceError('That line is not on the route.');
-  return passes.map((pass) => pass.s);
 }

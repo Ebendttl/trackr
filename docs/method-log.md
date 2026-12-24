@@ -149,3 +149,39 @@ line, 17 were split into the wrong number of laps, and 20 were refused for other
 reasons. The cause has to be found and fixed in the method.
 
 Exam 1 is now spent. It may be used to find faults, and the next exam uses new seeds.
+
+## 2026-12-24, entry 4: what was fixed, and the second exam
+
+The pass rule in entry 1 is unchanged. Exam 1's lost races had two main causes.
+
+1. **One short recording stopped the whole race.** After a dropout, a recording can
+   end 50 m or more before the finish. The engine tried to time everyone there and
+   gave up. Now the line moves in to the last stretch that every recording covers,
+   by at most a tenth of the race, and the race says how far it moved. A recording
+   that falls shorter than that is left out, with the reason. A loop's start line may
+   also move, if that saves a lap.
+2. **Out-and-back routes lost their finish.** They finish where they start, so when
+   the recordings stopped short, the only place matching the finish was the start.
+   The route's own end is now used.
+
+**A mistake made on the way.** The first version moved the line up to 25 m past a
+recording's last fix. That named 6 wrong winners in 154 pairs. A moved line now stops
+10 m inside the recording. On 117 new tuning races with frequent dropouts, 87.3% of
+ranges held there and 1 of 108 named winners was wrong. Stopping 25 m or 45 m inside
+was no better.
+
+**Is this a way round line 7?** Someone gets a true answer over a slightly shorter
+race, and is told so, which is better than no answer. But it does make line 7 easier
+to pass. So the report now shows how many races had a line moved, and how well ranges
+hold in them. Runs that were equal between the asked lines are not equal between
+moved ones, so those pairs are judged as real gaps.
+
+On the first 660 races of exam 1, now spent, 1.2% are refused and 2.4% have a line
+moved. Equal runs given a winner went from 3.6% to 3.7% on those same races.
+
+### The exam
+
+`npx tsx scripts/evaluate.ts exam-2 2100 500`, run once on the commit that adds this
+entry. The shapes, phone and cycling from exam 1 are no longer new, so it adds two
+shapes the engine has never been run on: a lollipop (out, round a loop, and home by
+the same road) and hairpins (paths that double back 35 to 60 m apart).

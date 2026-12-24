@@ -2,7 +2,7 @@ import { Plane } from '../engine/plane';
 import { between, normals, pick, type Rng, rngFor } from '../engine/random';
 import type { Recording } from '../engine/types';
 import { type Buildings, type Receiver, record, type Walk } from './receiver';
-import { EXAM, type Ground, TUNING } from './routes';
+import { examShapes, type Ground, TUNING } from './routes';
 
 export type Closeness = 'equal' | 'close' | 'clear';
 
@@ -44,7 +44,7 @@ export function simulate(seed: string, exam: boolean, force: Force = {}): Simula
   const rng = rngFor(seed, 'world');
   const kind = pick(rng, ['separate', 'laps'] as const);
   const closeness = pick(rng, ['equal', 'close', 'clear'] as const);
-  const ground = pick<(r: Rng) => Ground>(rng, (exam ? EXAM : TUNING)[kind])(rng);
+  const ground = pick<(r: Rng) => Ground>(rng, (exam ? examShapes(seed) : TUNING)[kind])(rng);
   const plane = new Plane(ORIGIN.lat, ORIGIN.lon);
   const lapLength = ground.route.length;
 

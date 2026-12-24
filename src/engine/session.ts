@@ -29,8 +29,11 @@ let sharedNormals: NormalTable | undefined;
  * that laps share: within one draw, every lap has the same drift history.
  */
 export class Session {
+  /** The stretch that can be timed, which runs a little past the first and last fix. */
   readonly from: number;
   readonly to: number;
+  /** The stretch between the first and last fix. */
+  readonly recorded: { from: number; to: number };
   readonly #grid: number;
   readonly #times: Float32Array;
 
@@ -49,6 +52,7 @@ export class Session {
     this.from = from;
     this.#grid = grid;
     this.to = from + grid * (columns - 1);
+    this.recorded = { from: from + OVERRUN, to: this.to - OVERRUN };
     this.#times = times;
   }
 

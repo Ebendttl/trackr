@@ -23,6 +23,8 @@ export interface Judged {
   pairs: Pair[];
   /** Gap coverage at a random line partway along, one pair a race. */
   midway: { truth: number; low: number; high: number } | null;
+  /** Metres the engine moved its lines from where they were asked for. */
+  moved: number;
   milliseconds: number;
 }
 
@@ -30,7 +32,7 @@ export interface Judged {
 export function judge(seed: string, exam: boolean, draws: number, force: Force = {}): Judged {
   const world = simulate(seed, exam, force);
   const began = performance.now();
-  const base = { seed, pairs: [], midway: null };
+  const base = { seed, pairs: [], midway: null, moved: 0 };
   const done = () => performance.now() - began;
   try {
     const race = setUpRace(world.recordings, { draws, startAt: world.startAt, finishAt: world.finishAt });
@@ -59,13 +61,15 @@ export function judge(seed: string, exam: boolean, draws: number, force: Force =
     const finish = measure(race.length);
     if (finish.truths.includes(null)) return { ...base, refused: 'no true crossing near the line', milliseconds: done() };
     const pairs: Pair[] = [];
+    const moved = race.moved.start + race.moved.finish;
     for (let i = 0; i + 1 < race.attempts.length; i++) {
       const a = race.attempts[i]!;
       const b = race.attempts[i + 1]!;
       const gap = finish.line.gap(a, b);
       pairs.push({
         kind: world.kind,
-        closeness: world.closeness,
+        // Runs that are equal between the asked lines aren't quite equal between others.
+        closeness: world.closeness === 'equal' && moved > 0 ? 'close' : world.closeness,
         conditions: world.conditions,
         truth: finish.truths[i + 1]! - finish.truths[i]!,
         ...gap.seconds,
@@ -79,7 +83,7 @@ export function judge(seed: string, exam: boolean, draws: number, force: Force =
       const { low, high } = part.line.gap(race.attempts[0]!, race.attempts[1]!).seconds;
       midway = { truth: part.truths[1] - part.truths[0], low, high };
     }
-    return { seed, refused: null, pairs, midway, milliseconds: done() };
+    return { seed, refused: null, pairs, midway, moved, milliseconds: done() };
   } catch (error) {
     return { ...base, refused: error instanceof Error ? error.message : String(error), milliseconds: done() };
   }

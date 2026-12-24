@@ -101,6 +101,11 @@ export function report(judged: readonly Judged[]): string {
   const midway = judged.flatMap((j) => (j.midway ? [j.midway] : []));
   lines.push(`90% ranges at a random line partway: ${percent(midway.filter(holds).length, midway.length)} of ${midway.length}`);
 
+  const shifted = judged.filter((j) => j.moved > 0);
+  const theirs = shifted.flatMap((j) => j.pairs);
+  const metres = shifted.map((j) => j.moved).sort((a, b) => a - b);
+  lines.push(`lines moved in to recorded ground: ${percent(shifted.length, judged.length)} of races, by ${(metres[metres.length >> 1] ?? 0).toFixed(0)} m (middle) and ${(metres.at(-1) ?? 0).toFixed(0)} m (most); 90% ranges there: ${percent(theirs.filter(holds).length, theirs.length)} of ${theirs.length}`);
+
   const reasons = new Map<string, number>();
   for (const j of judged) if (j.refused) reasons.set(j.refused, (reasons.get(j.refused) ?? 0) + 1);
   for (const [why, n] of reasons) lines.push(`refused ${n}: ${why}`);

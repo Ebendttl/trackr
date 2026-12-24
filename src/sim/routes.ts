@@ -139,8 +139,41 @@ const eight: Shape = (rng) => {
   return made('figure of eight', points, true, rng);
 };
 
+/** First met in exam 2: along a road, round a loop, and home by the same road. */
+const lollipop: Shape = (rng) => {
+  const stick = between(rng, 350, 800);
+  const r = between(rng, 90, 200);
+  const loop: Point[] = [];
+  for (let k = 0; k <= 60; k++) {
+    const a = Math.PI + (2 * Math.PI * k) / 60;
+    loop.push({ x: stick + r + r * Math.cos(a), y: r * Math.sin(a) * 0.85 });
+  }
+  const road = (side: number) => [0, 0.35, 0.7, 0.96].map((f) => ({ x: stick * f, y: side + 25 * Math.sin(f * Math.PI) }));
+  return made('lollipop', rounded([...road(-2), ...loop, ...road(2).reverse()], false, 6), false, rng);
+};
+
+/** First met in exam 2: a loop that doubles back beside itself, one path 35 to 60 m from the next. */
+const hairpins: Shape = (rng) => {
+  const w = between(rng, 160, 320);
+  const gap = between(rng, 35, 60);
+  const corners = [
+    { x: 0, y: 0 },
+    { x: w, y: 0 },
+    { x: w, y: gap },
+    { x: 40, y: gap },
+    { x: 40, y: 2 * gap },
+    { x: w, y: 2 * gap },
+    { x: w, y: 3 * gap },
+    { x: 0, y: 3 * gap },
+  ];
+  return made('hairpins', rounded(corners, true, between(rng, 6, 14)), true, rng);
+};
+
 export const TUNING = { laps: [track, block, park], separate: [streets, park, block] } as const;
-export const EXAM = {
+const EXAM_1 = {
   laps: [track, block, park, eight],
   separate: [streets, park, block, thereAndBack, straight],
 } as const;
+const EXAM_2 = { laps: [...EXAM_1.laps, hairpins], separate: [...EXAM_1.separate, lollipop] } as const;
+/** Each exam brings shapes that no earlier work has seen, and an old exam can still be run again. */
+export const examShapes = (seed: string) => (seed.startsWith('exam-2') ? EXAM_2 : EXAM_1);
