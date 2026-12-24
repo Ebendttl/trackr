@@ -24,6 +24,8 @@ export interface Track {
   t: Float64Array;
   x: Float64Array;
   y: Float64Array;
+  /** When fixes were thrown away as jumps, in the same clock. */
+  jumps: number[];
 }
 
 /** Why something can't be raced, in words a person can act on. */

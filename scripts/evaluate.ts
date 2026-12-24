@@ -2,6 +2,7 @@
  * Runs the engine on simulated races and reports every line of the pass rule.
  *
  *   npx tsx scripts/evaluate.ts tune 400        tuning seeds
+ *   npx tsx scripts/evaluate.ts practice 600    practice seeds, with every condition past exams used
  *   npx tsx scripts/evaluate.ts exam-1 2400     exam seeds and conditions
  */
 import { fork } from 'node:child_process';
@@ -12,7 +13,8 @@ import { type Judged, judge } from '../src/sim/judge';
 import { report } from '../src/sim/report';
 
 const [set = 'tune', count = '400', draws = '500'] = process.argv.slice(2);
-const exam = set.startsWith('exam');
+/** Practice races use everything that past exams have already revealed. */
+const exam = /^(exam|practice)/.test(set);
 
 if (process.send) {
   // A worker: judge every nth race and send the results back.

@@ -2,6 +2,10 @@
 export const RANGE = 0.9;
 /** A winner is named only at this level of certainty. See docs/method-log.md, entry 1. */
 export const SURE = 0.99;
+/** Small gaps, and races with a moved line, need more. Entry 7 says why. */
+export const SURER = 0.995;
+/** Stated gaps below this many seconds count as small. */
+export const SMALL = 2;
 
 export interface Range {
   low: number;
@@ -30,14 +34,24 @@ export function rangeOf(values: Float64Array, share = RANGE): Range {
 }
 
 /** Compares two attempts draw by draw, so whatever error they share cancels. */
-export function gapBetween(first: Float64Array, second: Float64Array): Gap {
+export function gapBetween(first: Float64Array, second: Float64Array, careful = false): Gap {
   const gap = first.map((v, i) => second[i]! - v);
   let ahead = 0;
   for (const g of gap) ahead += g > 0 ? 1 : g === 0 ? 0.5 : 0;
   const firstFaster = ahead / gap.length;
+  const seconds = rangeOf(gap);
+  const bar = careful || Math.abs(seconds.mid) < SMALL ? SURER : SURE;
+  return { seconds, firstFaster, winner: firstFaster >= bar ? 'first' : 1 - firstFaster >= bar ? 'second' : null };
+}
+
+/**
+ * The odds as "16 of 20", for the likelier of the two. Rounding never says 20 of
+ * 20 about a race that is too close to call.
+ */
+export function inTwenty(gap: Gap): { likelier: 'first' | 'second'; wins: number } {
+  const chance = Math.max(gap.firstFaster, 1 - gap.firstFaster);
   return {
-    seconds: rangeOf(gap),
-    firstFaster,
-    winner: firstFaster >= SURE ? 'first' : firstFaster <= 1 - SURE ? 'second' : null,
+    likelier: gap.firstFaster >= 0.5 ? 'first' : 'second',
+    wins: gap.winner ? 20 : Math.min(19, Math.round(chance * 20)),
   };
 }

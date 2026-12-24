@@ -13,6 +13,10 @@ export interface Pair {
   mid: number;
   high: number;
   winner: 'first' | 'second' | null;
+  /** Stated chance that the first was the faster. */
+  odds: number;
+  /** Worst chance, over the four crossings, that a jump misled the engine. */
+  misled: number;
   simple: number;
 }
 
@@ -74,6 +78,8 @@ export function judge(seed: string, exam: boolean, draws: number, force: Force =
         truth: finish.truths[i + 1]! - finish.truths[i]!,
         ...gap.seconds,
         winner: gap.winner,
+        odds: gap.firstFaster,
+        misled: Math.max(...[a, b].flatMap((x) => [x.session.misled(x.origin), x.session.misled(x.origin + race.length)])),
         simple: simpleElapsed(race, b, recordingOf(b), race.length) - simpleElapsed(race, a, recordingOf(a), race.length),
       });
     }

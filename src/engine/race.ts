@@ -119,11 +119,16 @@ export function elapsed(attempt: Attempt, distance: number): Float64Array | null
   return from && to ? to.map((v, i) => v - from[i]!) : null;
 }
 
+/** Why a verdict deserves less trust than usual. */
+export type Caution = 'jump' | 'moved line';
+/** From this chance upwards, a jump near a line is worth telling people about. */
+const WORTH_SAYING = 0.03;
+
 export interface Line {
   distance: number;
   times: { attempt: Attempt; elapsed: Range }[];
   /** The verdict between any two attempts at this line. */
-  gap(first: Attempt, second: Attempt): Gap;
+  gap(first: Attempt, second: Attempt): Gap & { cautions: Caution[] };
 }
 
 /** Everything that can be said at one line across the route. */
@@ -142,7 +147,12 @@ export function atLine(race: Race, distance: number): Line {
       const a = draws.get(first);
       const b = draws.get(second);
       if (!a || !b) throw new RaceError('That attempt never reached this line.');
-      return gapBetween(a, b);
+      const moved = race.moved.start + race.moved.finish > 0;
+      const misled = Math.max(...[first, second].flatMap((x) => [x.session.misled(x.origin), x.session.misled(x.origin + distance)]));
+      const cautions: Caution[] = [];
+      if (misled >= WORTH_SAYING) cautions.push('jump');
+      if (moved) cautions.push('moved line');
+      return { ...gapBetween(a, b, moved), cautions };
     },
   };
 }

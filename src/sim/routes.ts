@@ -169,11 +169,36 @@ const hairpins: Shape = (rng) => {
   return made('hairpins', rounded(corners, true, between(rng, 6, 14)), true, rng);
 };
 
+/** First met in exam 3: across a town on short blocks, turning a square corner at every one. */
+const staircase: Shape = (rng) => {
+  const corners: Point[] = [{ x: 0, y: 0 }];
+  const count = Math.round(between(rng, 9, 17));
+  for (let i = 0; i < count; i++) {
+    const last = corners.at(-1)!;
+    const d = between(rng, 60, 160);
+    corners.push(i % 2 ? { x: last.x, y: last.y + d } : { x: last.x + d, y: last.y });
+  }
+  return made('staircase', rounded(corners, false, 5), false, rng);
+};
+
+/** First met in exam 3: two loops joined by a road run in both directions. */
+const dumbbell: Shape = (rng) => {
+  const r = between(rng, 55, 110);
+  const half = between(rng, 120, 260);
+  const bell = (side: 1 | -1) =>
+    Array.from({ length: 41 }, (_, k) => {
+      const a = -Math.PI * 0.92 + (Math.PI * 1.84 * k) / 40;
+      return { x: side * (half + r * Math.cos(a)), y: side * r * Math.sin(a) };
+    });
+  return made('dumbbell', [...bell(1), ...bell(-1)], true, rng);
+};
+
 export const TUNING = { laps: [track, block, park], separate: [streets, park, block] } as const;
 const EXAM_1 = {
   laps: [track, block, park, eight],
   separate: [streets, park, block, thereAndBack, straight],
 } as const;
 const EXAM_2 = { laps: [...EXAM_1.laps, hairpins], separate: [...EXAM_1.separate, lollipop] } as const;
+const EXAM_3 = { laps: [...EXAM_2.laps, dumbbell], separate: [...EXAM_2.separate, staircase] } as const;
 /** Each exam brings shapes that no earlier work has seen, and an old exam can still be run again. */
-export const examShapes = (seed: string) => (seed.startsWith('exam-2') ? EXAM_2 : EXAM_1);
+export const examShapes = (seed: string) => (seed.startsWith('exam-3') ? EXAM_3 : seed.startsWith('exam-1') ? EXAM_1 : EXAM_2);

@@ -38,6 +38,12 @@ export function rules(judged: readonly Judged[]): Rule[] {
   const called = pairs.filter((p) => real(p) && p.winner);
   const big = pairs.filter((p) => Math.abs(p.truth) >= 10);
   const refused = judged.filter((j) => j.refused).length;
+  const small = pairs.filter((p) => p.winner && Math.abs(p.mid) < 2);
+  const falseSmall = small.filter((p) => !real(p) || wrong(p)).length;
+  const ride = pairs.filter((p) => p.conditions.includes('sport: ride'));
+  const shifted = judged.filter((j) => j.moved > 0).flatMap((j) => j.pairs);
+  const bands = oddsBands(pairs);
+  const worst = bands.reduce((w, b) => Math.max(w, Math.abs(b.said - b.happened)), 0);
   const pct = (v: number) => `${(100 * v).toFixed(1)}%`;
   return [
     cover('separate recordings', pairs.filter((p) => p.kind === 'separate')),
@@ -52,7 +58,23 @@ export function rules(judged: readonly Judged[]): Rule[] {
     { name: 'Named winners that are wrong', value: `${pct(called.filter(wrong).length / called.length)} of ${called.length}`, needs: 'at most 2%', pass: called.filter(wrong).length / called.length <= 0.02 },
     { name: 'Gaps of 10 s or more named right', value: `${pct(share(big, (p) => p.winner !== null && !wrong(p)))} of ${big.length}`, needs: 'at least 85%', pass: share(big, (p) => p.winner !== null && !wrong(p)) >= 0.85 },
     { name: 'Races refused or miscounted', value: `${pct(refused / judged.length)} of ${judged.length}`, needs: 'at most 3%', pass: refused / judged.length <= 0.03 },
+    { name: 'Stated gap under 2 s, wrong or equal', value: `${pct(falseSmall / small.length)} of ${small.length}${small.length < 40 ? ' (UNTESTED, under 40)' : ''}`, needs: 'at most 8%', pass: falseSmall / small.length <= 0.08 },
+    { name: '90% ranges, cycling', value: `${pct(share(ride, holds))} of ${ride.length}`, needs: '87% to 95%', pass: share(ride, holds) >= 0.87 && share(ride, holds) <= 0.95 },
+    { name: '90% ranges, moved line', value: `${pct(share(shifted, holds))} of ${shifted.length}`, needs: '85% to 97%', pass: share(shifted, holds) >= 0.85 && share(shifted, holds) <= 0.97 },
+    { name: 'Odds against what happened', value: `worst band ${(100 * worst).toFixed(1)} points out`, needs: 'within 7 points', pass: worst <= 0.07 },
   ];
+}
+
+/** Odds given to the likelier run, against how often it really was the faster. */
+function oddsBands(pairs: readonly Pair[]) {
+  const edges = [0.5, 0.6, 0.7, 0.8, 0.9, 0.99, 1.01];
+  const all = pairs.filter(real).map((p) => ({ said: Math.max(p.odds, 1 - p.odds), right: p.odds >= 0.5 === p.truth > 0 }));
+  return edges.slice(1).flatMap((to, i) => {
+    const list = all.filter((p) => p.said >= edges[i]! && p.said < to);
+    if (list.length === 0) return [];
+    const said = list.reduce((sum, p) => sum + p.said, 0) / list.length;
+    return [{ from: edges[i]!, to: Math.min(1, to), said, happened: list.filter((p) => p.right).length / list.length, n: list.length }];
+  });
 }
 
 function byCondition(pairs: readonly Pair[]): [string, Pair[]][] {
@@ -86,6 +108,9 @@ export function report(judged: readonly Judged[]): string {
   const equal = pairs.filter((p) => !real(p));
   lines.push(`equal runs: Trackr names a winner ${percent(equal.filter((p) => p.winner).length, equal.length)}, simple method ${percent(equal.filter((p) => p.simple !== 0).length, equal.length)}`);
 
+  lines.push(`too close to call, of all real gaps: ${percent(actual.filter((p) => !p.winner).length, actual.length)}   (stop and tell the owner above 55%)`);
+  lines.push('', 'STATED ODDS                  said      happened');
+  for (const b of oddsBands(pairs)) lines.push(`${(100 * b.from).toFixed(0)}% to ${(100 * b.to).toFixed(0)}%`.padEnd(26) + `${percent(b.said * 1000, 1000)}   ${percent(b.happened * 1000, 1000)}   n=${b.n}`);
   lines.push('', 'EACH CONDITION               90% range holds   half-width   equal given a winner');
   for (const [name, list] of byCondition(pairs)) {
     const eq = list.filter((p) => !real(p));

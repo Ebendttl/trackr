@@ -29,9 +29,11 @@ export function clean(recording: Recording, plane: Plane): Track {
   // Begin from a fix that the next few agree with, in case the first is the jump.
   const first = kept.findIndex((p, i) => [1, 2, 3].every((k) => !kept[i + k] || reachable(p, kept[i + k]!)));
   const out: Fixed[] = [];
+  const jumps: number[] = kept.slice(0, Math.max(0, first)).map((p) => p.t);
   for (const here of kept.slice(Math.max(0, first))) {
     const last = out.at(-1);
     if (!last || reachable(last, here) || here.t - last.t > BELIEVE_AFTER) out.push(here);
+    else jumps.push(here.t);
   }
   if (out.length < 10) throw new RaceError(`${recording.name} has too few usable positions to race.`);
 
@@ -41,6 +43,7 @@ export function clean(recording: Recording, plane: Plane): Track {
     t: Float64Array.from(out, (p) => p.t),
     x: Float64Array.from(out, (p) => p.x),
     y: Float64Array.from(out, (p) => p.y),
+    jumps,
   };
 }
 

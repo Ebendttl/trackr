@@ -263,3 +263,48 @@ Why these numbers:
 3,000 races on seeds beginning `exam-3`, run once on the commit that freezes the engine,
 with two route shapes the engine has never been run on. Exams 1 and 2 are spent. They may
 be looked at, but tuning uses seeds that begin `practice`.
+
+## 2026-12-24, entry 7: what changed, and the engine frozen for exam 3
+
+All of this was learned on `practice` seeds. The rule in entry 6 is unchanged.
+
+**Where the confident mistakes came from.** Each recording now notes its own faults, and
+those were compared with how wrong its line-to-line times were, on 5,209 attempts.
+
+| Signal near either line | 90% ranges held | Errors over 3 times the claimed size |
+|---|---|---|
+| Clean for 30 s either side | 92.6% | 0.4% |
+| A jump thrown out within 3 s | 80.7% | 5.6% |
+| 8 or more fixes thrown out within 15 s | 70.4% | 12.3% |
+| Silence only | 89% to 93% | 0% to 1.7% |
+
+So silence does no harm, and jumps do nearly all of it.
+
+**Changes**
+
+1. **Doubt near jumps.** The engine usually deals with a jump well and now and then
+   believes the wrong half of it. So near one, a few draws are moved a long way and the
+   rest not at all. The more fixes were thrown out, and if a silence hides the return,
+   the more draws move. The verdict says when a jump was near the line.
+2. **A floor on timing** of 0.08 s for every crossing. Receivers trail by a varying amount
+   and many clocks are rounded. A runner's position error hides this. A cyclist's didn't,
+   which is why cycling ranges were too narrow.
+3. **99.5% certainty**, not 99%, for stated gaps under 2 s and for races with a moved line.
+   Verdicts also say when a line was moved.
+4. **The flat 8% allowance is gone.** It was a guess spread over every race to cover for
+   the jumps, which now have doubt of their own.
+
+**Tried and rejected.** Refusing to name gaps below half a second did nothing: all 9 of
+exam 2's wrong names were still there. A floor of 0.18 s made lap ranges far too wide
+(96.9% held). 0.10 s was still too wide for laps.
+
+**Last practice result**, 1,500 new races: ranges 91.4% (separate) and 91.9% (laps),
+cycling 90.5%, moved lines 88.6%, equal runs given a winner 1.5%, none of 49 winners named
+by under 2 s was wrong, odds within 4.1 points, 47.3% of real gaps too close to call. That
+last figure was 42% in exam 2: being careful has a price, and this is it.
+
+### The exam
+
+`npx tsx scripts/evaluate.ts exam-3 3000 500`, run once on the commit that adds this
+entry. The new shapes are a staircase of short blocks and a dumbbell, two loops joined by
+a road run both ways.

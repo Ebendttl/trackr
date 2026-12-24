@@ -1,3 +1,4 @@
+import { addDoubt, chanceAt, type Fault, type Jump, jumpsIn } from './doubt';
 import { median } from './clean';
 import { ALLOWANCE, ERROR_MODEL, type ErrorModel, FAST_SECONDS, FAST_SIZES, SIZE_SPREAD, SLOW_SIZES, WANDER } from './error-model';
 import type { Match } from './match';
@@ -16,6 +17,8 @@ export const OVERRUN = 25;
 const BEYOND = 3;
 /** Seconds either side over which a change of pace is judged. */
 const CHANGE_OVER = 10;
+/** Seconds without a usable fix that count as the signal failing. Slow watches leave 8 between fixes. */
+const SILENCE = 11;
 /** Freedom given to speed at a stop: enough to halt or set off within a step or two. */
 const STOPPING = 1.5;
 
@@ -48,6 +51,7 @@ export class Session {
     times: Float32Array,
     /** The error sizes this recording was given, averaged over what still fits it. */
     readonly error: { slow: number; fast: number },
+    readonly jumps: readonly Jump[],
   ) {
     this.from = from;
     this.#grid = grid;
@@ -70,6 +74,14 @@ export class Session {
       out[d] = this.clock + a + (b - a) * f;
     }
     return out;
+  }
+
+  /** Chance that a jump in the signal misled the engine about when this line was crossed. */
+  misled(s: number): number {
+    const times = this.crossing(s);
+    if (!times || this.jumps.length === 0) return 0;
+    const t = times.sort()[times.length >> 1]!;
+    return Math.max(...this.jumps.map((jump) => chanceAt(jump, t)));
   }
 }
 
@@ -97,6 +109,7 @@ export function readSession(track: Track, route: Route, match: Match, options: S
   const flat = new Float64Array(n).fill(1);
   let current: Moments = moments(progress, flat);
   progress = new Smoother(current, model, WANDER[2], start, SURPRISING).progress();
+  const faults = findFaults(track, t, fix, extra);
   const local = localTrouble(track, route, t, fix, progress);
   current = moments(progress, local);
 
@@ -147,9 +160,11 @@ export function readSession(track: Track, route: Route, match: Match, options: S
     done += shares[k]!;
   });
   spread(times, draws, columns, ALLOWANCE);
+  const jumps = jumpsIn(faults);
+  addDoubt(times, draws, grid, t[0]!, typical, jumps, track.id);
   shuffleDraws(times, draws, columns, rng);
   const average = (part: 'slow' | 'fast') => guesses.reduce((sum, m, k) => sum + (m[part] * weights[k]!) / total, 0);
-  return new Session(track, draws, t[0]!, first, grid, columns, times, { slow: average('slow'), fast: average('fast') });
+  return new Session(track, draws, t[0]!, first, grid, columns, times, { slow: average('slow'), fast: average('fast') }, jumps);
 }
 
 /** Puts the fixes that are on the route on one timeline, with extra moments in the gaps. */
@@ -189,6 +204,25 @@ function layOut(track: Track, route: Route, match: Match) {
   });
   for (let k = 1; k <= BEYOND; k++) beyond(on.at(-1)!, 3 * k);
   return { t: Float64Array.from(t), progress: Float64Array.from(s), fix: Int32Array.from(fix), typical };
+}
+
+/** Where fixes were thrown out as jumps, or none came for a while. */
+function findFaults(track: Track, t: Float64Array, fix: Int32Array, extra: Float64Array): Fault[] {
+  const used: number[] = [];
+  const thrown = [...track.jumps];
+  const kept = new Set<number>();
+  for (let i = 0; i < t.length; i++) {
+    if (fix[i]! < 0) continue;
+    kept.add(fix[i]!);
+    if (extra[i]! > 0) thrown.push(t[i]!);
+    else used.push(t[i]!);
+  }
+  for (let i = 0; i < track.t.length; i++) if (!kept.has(i)) thrown.push(track.t[i]!);
+  const faults: Fault[] = thrown.map((at) => ({ kind: 'jump', from: at, to: at }));
+  for (let i = 1; i < used.length; i++) {
+    if (used[i]! - used[i - 1]! > SILENCE) faults.push({ kind: 'silence', from: used[i - 1]!, to: used[i]! });
+  }
+  return faults;
 }
 
 /**

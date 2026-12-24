@@ -55,9 +55,5 @@ export const SIZE_SPREAD = 0.6;
 /** How freely speed wanders, in m²/s³. A steady run sits low, a stop-start ride high. */
 export const WANDER = [0.002, 0.01, 0.05, 0.25] as const;
 
-/**
- * Real error never follows a model exactly. On the tuning races, errors came out
- * 6% to 8% larger than the engine claimed, mostly where a jump met a silence, so
- * every range is widened by this much.
- */
-export const ALLOWANCE = 1.08;
+/** Every range is widened by this much. It is 1 since jumps got doubt of their own (method log, entry 7). */
+export const ALLOWANCE = 1;
