@@ -1,6 +1,6 @@
 import { COLOURS } from './colours';
 import { type Comparison, distanceAt, middleAt, type RaceView, roadAt, type RunView, timesAt } from './view';
-import { clock } from './words';
+import { clock, neededShown } from './words';
 
 /**
  * Draws one instant of the show. The same moment always gives the same picture,
@@ -187,6 +187,7 @@ export function draw(g: CanvasRenderingContext2D, scene: Scene, size: Size, show
 
   drawLine(g, scene, size, toMap, straight, lineAlong, place, across, show);
   if (straight > 0) drawAxis(g, scene, size, layout, straight, lineAlong, show);
+  if (show >= SHOW && !comparison.verdict.winner) drawNeeded(g, scene, size, layout, place, across);
   if (show > RACE) drawNames(g, scene, size, layout, lineAlong, show);
 }
 
@@ -282,7 +283,7 @@ const HEADING = '"Big Shoulders Variable", system-ui, sans-serif';
 /** The clock, along the edge that time runs beside. */
 function drawAxis(g: CanvasRenderingContext2D, scene: Scene, size: Size, layout: Layout, straight: number, passed: number, show: number): void {
   const { width, height, down } = size;
-  const every = scene.span > 26 ? 5 : scene.span > 13 && !down ? 2 : scene.span > 18 ? 5 : 2;
+  const every = [1, 2, 5, 10, 15, 30, 60].find((e) => e * layout.perSecond >= (down ? 44 : 56)) ?? 60;
   g.save();
   g.globalAlpha = smooth((straight - 0.6) / 0.4);
   g.fillStyle = COLOURS.dark;
@@ -351,6 +352,30 @@ function drawOthers(g: CanvasRenderingContext2D, scene: Scene, size: Size, layou
     const along = k === 0 ? 14 : length - 14;
     plate(g, `${count} ${k === 0 ? 'earlier' : 'later'}`, ...place(along, top + lane / 2), down ? 'center' : k === 0 ? 'left' : 'right', '#3f4554');
   });
+}
+
+/** How wide the gap would have to be, drawn to the same scale as everything else. */
+function drawNeeded(g: CanvasRenderingContext2D, scene: Scene, size: Size, layout: Layout, place: (along: number, side: number) => [number, number], across: number): void {
+  const { needed, seconds } = scene.comparison.verdict;
+  const shown = neededShown(needed, Math.abs(seconds.mid));
+  const half = (shown * layout.perSecond) / 2;
+  const centre = (layout.first + layout.second) / 2;
+  const side = across - (size.down ? 9 : 15);
+  g.strokeStyle = COLOURS.dark;
+  g.lineWidth = 3;
+  g.beginPath();
+  for (const [from, to, a, b] of [[centre - half, centre + half, side, side], [centre - half, centre - half, side - 7, side + 7], [centre + half, centre + half, side - 7, side + 7]] as const) {
+    g.moveTo(...place(from, a));
+    g.lineTo(...place(to, b));
+  }
+  g.stroke();
+  g.font = `600 14px ${FONT}`;
+  g.textBaseline = 'middle';
+  // In a tight place the figure alone, or the words would hide what they describe.
+  const whole = `${shown} s would be enough`;
+  const text = size.down || g.measureText(whole).width + 44 < half * 2 ? whole : `${shown} s`;
+  if (size.down) plate(g, text, side + 6, Math.min(size.height - 12, centre + half + 20), 'right', COLOURS.dark);
+  else plate(g, text, centre, side, 'center', COLOURS.dark);
 }
 
 /** Text on a white plate, so it can be read over any streak. */

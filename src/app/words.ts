@@ -35,12 +35,18 @@ export function shortWords({ verdict, finish }: Pick<Comparison, 'verdict' | 'fi
   return `${how} by ${Math.abs(verdict.seconds.mid).toFixed(1)} s`;
 }
 
-/** The gap a winner would need, rounded up so that it is never too little: to a tenth below a second, then to a half. */
-export function roughly(needed: number): string {
+/**
+ * The gap a winner would need, in round figures: to a tenth below a second, then to a half.
+ * It rounds up, past the gap that was measured, so it never seems to have been reached.
+ */
+export function neededShown(needed: number, measured: number): number {
   const step = needed <= 1 ? 10 : 2;
+  const shown = Math.round(measured * 10) / 10;
   const up = Math.ceil(needed * step - 1e-6) / step;
-  return up === 1 ? 'about 1 second' : `about ${up} seconds`;
+  return up > shown ? up : (Math.floor(shown * step + 1e-6) + 1) / step;
 }
+
+const seconds = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`;
 
 /** Turns a comparison into sentences. The only place a verdict is put into words. */
 export function wordsFor(c: Comparison): Words {
@@ -79,7 +85,7 @@ export function wordsFor(c: Comparison): Words {
     range: `${first.name} was most likely between ${span} than ${second.name}.`,
     odds: `Of 20 ways the GPS could be read, ${ahead} ${c.finish ? 'wins' : 'is ahead in'} ${wins}. That isn’t sure enough to ${c.finish ? 'name a winner' : 'say who led'}.`,
     colours: mix < LITTLE_MIX ? 'The colours barely mix, but we only name a winner when we’re at least 99% sure.' : null,
-    needed: `Here Trackr would name a winner from a gap of ${roughly(verdict.needed)}. It measured ${size(mid)}.`,
+    needed: `With this GPS, it would take a gap of about ${seconds(neededShown(verdict.needed, Math.abs(mid)))} to name a winner. We measured ${size(mid)}.`,
     cautions,
   };
 }
