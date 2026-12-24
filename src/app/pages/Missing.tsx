@@ -6,7 +6,8 @@ export function Missing() {
       <Header title="No page here" />
       <main className="words">
         <section>
-          <p className="lead">This address didn’t finish. The race did.</p>
+          <h2>Did not finish</h2>
+          <p className="lead">There is no page at this address.</p>
           <p className="actions">
             <a className="button main" href="/">
               Watch the race

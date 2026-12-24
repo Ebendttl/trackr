@@ -120,7 +120,7 @@ export function RacePage({ view, title, start, children, onFinish }: Props) {
               max={view.length}
               step="any"
               value={distance}
-              aria-valuetext={`${metres} metres. ${words.headline}`}
+              aria-valuetext={`${atFinish ? 'The finish, ' : ''}${metres} metres. ${words.headline}`}
               onChange={(e) => moveLine(e.target.valueAsNumber)}
               onKeyDown={(e) => {
                 const by = { ArrowLeft: -10, ArrowDown: -10, ArrowRight: 10, ArrowUp: 10, PageDown: -100, PageUp: 100 }[e.key];
@@ -129,7 +129,7 @@ export function RacePage({ view, title, start, children, onFinish }: Props) {
                 moveLine(distance + by);
               }}
             />
-            <p className="hint">Drag the line to see who was ahead anywhere on the route.</p>
+            <p className="hint">Drag the line to see who was ahead there.</p>
           </div>
         </div>
 

@@ -333,11 +333,16 @@ function drawOthers(g: CanvasRenderingContext2D, scene: Scene, size: Size, layou
     if (at > passed) continue;
     const half = down ? 10 : g.measureText(run.name).width / 2 + 7;
     const row = ends.indexOf(Math.min(...ends));
-    const middle = Math.max(at, ends[row]! + half);
+    const shares = instants(times, layout, length);
+    const seen = Array.from(shares).flatMap((share, i) => (share < 0.12 ? [] : [i * PITCH]));
+    const [from, to] = [Math.min(...seen, at), Math.max(...seen, at) + PITCH];
+    // A streak too short to show on both sides of its name has the name beside it instead.
+    const beside = !down && runs.length <= rows && to - from < half * 2 + 30 && to + half * 2 < length;
+    const middle = Math.max(beside ? to + half : at, ends[row]! + half);
     ends[row] = middle + half;
     const side = top + LANE.pad / 2 + row * LANE.row;
     g.fillStyle = COLOURS.other;
-    instants(times, layout, length).forEach((share, i) => {
+    shares.forEach((share, i) => {
       if (share < 0.12 || i * PITCH > passed) return;
       const thick = Math.max(0.8, PITCH * share * 0.7);
       const [x, y] = place(i * PITCH + (PITCH - thick) / 2, side);
@@ -374,9 +379,26 @@ function drawNeeded(g: CanvasRenderingContext2D, scene: Scene, size: Size, layou
   // In a tight place the figure alone, or the words would hide what they describe.
   const whole = `${shown} s would be enough`;
   const text = size.down || g.measureText(whole).width + 44 < half * 2 ? whole : `${shown} s`;
-  if (size.down) plate(g, text, side + 6, Math.min(size.height - 12, centre + half + 20), 'right', COLOURS.dark);
+  if (size.down) {
+    // Below the lower name if they would meet, as they do on a narrow phone.
+    const later = layout.second >= layout.first ? scene.comparison.second : scene.comparison.first;
+    const name = lowerName(Math.max(layout.first, layout.second), centre, TOO_CLOSE / 2 + 14);
+    const time = scene.comparison.times[later === scene.comparison.first ? 0 : 1].mid;
+    const left = side + 6 - g.measureText(text).width;
+    g.font = `800 ${NAME_DOWN}px ${HEADING}`;
+    const nameEnds = 18 + g.measureText(`${later.name} ${clock(time)}`).width;
+    g.font = `600 14px ${FONT}`;
+    const below = centre + half + 20;
+    const meets = nameEnds + 10 > left && Math.abs(below - (name - 9)) < 24;
+    plate(g, text, side + 6, Math.min(size.height - 12, meets ? name + 18 : below), 'right', COLOURS.dark);
+  }
   else plate(g, text, centre, side, 'center', COLOURS.dark);
 }
+
+/** Size of the names on a phone, where time runs down the page. */
+const NAME_DOWN = 25;
+/** Where the lower of the two names sits on a phone: at its streak, or clear of the words in the middle. */
+const lowerName = (at: number, centre: number, clear: number) => Math.max(at + 8, centre + clear + NAME_DOWN * 0.72);
 
 /** Text on a white plate, so it can be read over any streak. */
 function plate(g: CanvasRenderingContext2D, text: string, x: number, y: number, align: CanvasTextAlign, colour: string): void {
@@ -393,7 +415,7 @@ function plate(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
 function drawNames(g: CanvasRenderingContext2D, scene: Scene, size: Size, layout: Layout, passed: number, show: number): void {
   const { width, down } = size;
   const { comparison } = scene;
-  const big = down ? 25 : Math.min(40, Math.max(28, width * 0.028));
+  const big = down ? NAME_DOWN : Math.min(40, Math.max(28, width * 0.028));
   const pair = [
     { run: comparison.first, at: layout.first, time: comparison.times[0].mid },
     { run: comparison.second, at: layout.second, time: comparison.times[1].mid },
@@ -410,7 +432,7 @@ function drawNames(g: CanvasRenderingContext2D, scene: Scene, size: Size, layout
     g.font = `800 ${big}px ${HEADING}`;
     if (down) {
       // Above and below the words in the middle.
-      const y = k === 0 ? Math.min(at + 8, centre - clear) : Math.max(at + 8, centre + clear + big * 0.72);
+      const y = k === 0 ? Math.min(at + 8, centre - clear) : lowerName(at, centre, clear);
       g.textAlign = 'left';
       g.fillText(`${run.name} ${clock(time)}`, 18, y);
     } else {

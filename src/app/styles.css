@@ -13,6 +13,16 @@
   box-sizing: border-box;
   margin: 0;
 }
+/* A short page still has its end at the bottom of the window. */
+#root {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+}
 body {
   background: #fff;
   color: var(--dark);
@@ -307,7 +317,7 @@ input[type='range']::-moz-range-thumb {
 .proof > *,
 .words section > * {
   min-width: 0;
-  max-width: 100%;
+  max-width: min(100%, 720px);
 }
 .reading h2,
 .own h2,
@@ -359,6 +369,7 @@ ol {
   gap: 0;
 }
 .own {
+  max-width: none;
   background: var(--second);
 }
 .add {
@@ -398,6 +409,13 @@ ol {
   font-size: 20px;
 }
 
+/* The test guide */
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+
 /* Your runs */
 .route {
   width: 100%;
@@ -429,7 +447,7 @@ ul.route {
   padding: 6px 0;
 }
 .route li > span {
-  flex: 1 1 220px;
+  flex: 1 1 150px;
   display: grid;
 }
 .route li button {
@@ -468,10 +486,10 @@ ul.route {
   display: grid;
   gap: 8px;
 }
-.steps h2 {
-  font-size: 25px;
+.steps h3 {
+  font: 800 25px/1.05 var(--head);
 }
-.steps h2::before {
+.steps h3::before {
   content: counter(step) '. ';
 }
 .steps button[aria-pressed='true'] {
@@ -693,7 +711,7 @@ ul.route {
   .words section {
     position: relative;
     max-width: none;
-    min-height: 200px;
+    min-height: 260px;
     padding-block: 56px;
     padding-left: 38%;
   }
@@ -718,7 +736,7 @@ ul.route {
   .words section + section {
     border-top: 2px solid var(--dark);
   }
-  .steps h2 {
+  .steps h3 {
     font-size: 32px;
   }
   .share[open] {

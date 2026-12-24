@@ -34,18 +34,19 @@ export function Guide() {
       <Header title="Test guide" />
       <main className="words">
         <section>
+          <h2>Try it yourself</h2>
           <p className="lead">
-            {STEPS.length} things to try, and what should happen. It takes about ten minutes. Your marks stay in this browser.
+            {STEPS.length} things to do, and what should happen. It takes about ten minutes. Your marks stay in this browser.
           </p>
           <ol className="steps">
             {STEPS.map((s) => (
               <li key={s.id} id={s.id}>
-                <h2>{s.do}</h2>
+                <h3>{s.do}</h3>
                 <p>{s.expect}</p>
                 {s.files && (
                   <>
                     <p>These runs are made up, and placed in the middle of the Atlantic so that nobody takes them for real ones.</p>
-                    <ul className="plain">
+                    <ul className="plain samples">
                       {FILES.map((f) => (
                         <li key={f.file}>
                           <a href={`/samples/${f.file}`} download>

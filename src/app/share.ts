@@ -55,8 +55,20 @@ export async function drawCard(canvas: HTMLCanvasElement, scene: Scene, { route 
   const words = wordsFor(scene.comparison);
   const at = (x: number, y: number) => g.setTransform(sharp, 0, 0, sharp, x * sharp, y * sharp);
 
+  const pieces = route === 'none' ? [] : roadToShow(scene.view, route !== 'whole');
+  const room = pieces.length ? WIDE - 52 - 150 : WIDE - 52;
+  /** Writes the verdict from here down, or only measures it. Says where it ends. */
+  const write = (from: number, ink: boolean) => {
+    g.font = `800 36px ${HEAD}`;
+    const y = wrap(g, words.headline, 26, from, room, 37, ink);
+    g.font = `500 17px ${TEXT}`;
+    return wrap(g, [words.range, words.odds, words.needed].filter(Boolean).join(' '), 26, y - 8, room, 23, ink);
+  };
+  at(0, 0);
   const top = 58;
-  const size: Size = { width: WIDE, height: 330, down: false };
+  // The words take what they need, and the strip has all the rest.
+  const wanted = Math.max(write(0, false), pieces.length ? 120 : 0);
+  const size: Size = { width: WIDE, height: Math.max(300, TALL - top - 46 - wanted - 40), down: false };
   at(0, top);
   g.save();
   g.beginPath();
@@ -86,13 +98,7 @@ export async function drawCard(canvas: HTMLCanvasElement, scene: Scene, { route 
     g.fillText('Simulated race', WIDE - 26 - wide - 9, 36.5);
   }
 
-  const pieces = route === 'none' ? [] : roadToShow(scene.view, route !== 'whole');
-  const room = pieces.length ? WIDE - 52 - 150 : WIDE - 52;
-  let y = top + size.height + 46;
-  g.font = `800 36px ${HEAD}`;
-  y = wrap(g, words.headline, 26, y, room, 37);
-  g.font = `500 17px ${TEXT}`;
-  y = wrap(g, [words.range, words.odds, words.needed].filter(Boolean).join(' '), 26, y - 8, room, 23);
+  write(top + size.height + 46, true);
   if (pieces.length) drawRoute(g, pieces, WIDE - 26 - 130, top + size.height + 22, 130);
   g.font = `600 15px ${TEXT}`;
   g.fillStyle = '#4d5464';
@@ -141,16 +147,16 @@ function drawRoute(g: CanvasRenderingContext2D, pieces: readonly [number, number
 }
 
 /** Writes text over as many lines as it needs, and says where the next would go. */
-function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, room: number, step: number): number {
+function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, room: number, step: number, ink: boolean): number {
   let line = '';
   for (const word of text.split(' ')) {
     const longer = line ? `${line} ${word}` : word;
     if (g.measureText(longer).width > room && line) {
-      g.fillText(line, x, y);
+      if (ink) g.fillText(line, x, y);
       y += step;
       line = word;
     } else line = longer;
   }
-  g.fillText(line, x, y);
+  if (ink) g.fillText(line, x, y);
   return y + step;
 }
