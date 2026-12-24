@@ -185,3 +185,31 @@ moved. Equal runs given a winner went from 3.6% to 3.7% on those same races.
 entry. The shapes, phone and cycling from exam 1 are no longer new, so it adds two
 shapes the engine has never been run on: a lollipop (out, round a loop, and home by
 the same road) and hairpins (paths that double back 35 to 60 m apart).
+
+## 2026-12-24, entry 5: exam 2 passed
+
+Run once, on commit `d3081a5`. The full output is in
+[results/exam-2.txt](results/exam-2.txt).
+
+| # | Measure | Needed | Result |
+|---|---|---|---|
+| 1 | 90% ranges, separate recordings | 87% to 94% | 91.4% |
+| 2 | 90% ranges, laps | 87% to 94% | 91.2% |
+| 3 | 90% ranges, each condition | 82% to 97% | 87.5% to 93.6% |
+| 4 | Equal pairs given a winner | at most 4%, up to 5% | 2.7%, up to 3.5% |
+| 5 | Named winners that are wrong | at most 2% | 0.7% |
+| 6 | Gaps of 10 s or more named right | at least 85% | 99.6% |
+| 7 | Races refused or miscounted | at most 3% | 1.3% |
+
+The two shapes the engine had never met both held 91.9% of ranges.
+
+Weak spots, all inside the rule:
+
+- **Cycling** ranges hold 87.5%, so they are slightly too narrow.
+- **Moved lines** hold 85.1% (2.3% of races). Those races had something go wrong with
+  the recording, and the verdict there deserves less trust.
+- **Gaps under a second** are named only 6.5% of the time, and 16.1% of those names are
+  wrong. Nearly all such pairs are correctly called too close.
+
+This shows the method works on the simulator's errors. Whether real watches and
+phones err the same way is still untested, because there are no real recordings yet.
