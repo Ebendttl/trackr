@@ -1,0 +1,357 @@
+/* The phone is the base. Wider screens add to it. */
+:root {
+  --dark: #10131c;
+  --first: #1fb4ff;
+  --second: #ffd800;
+  --quiet: #4d5464;
+  --line: #d9dde5;
+  --pad: 16px;
+  --head: 'Big Shoulders Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  background: #fff;
+  color: var(--dark);
+  font: 500 17px/1.4 'Familjen Grotesk Variable', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--dark);
+  outline-offset: 3px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px var(--pad);
+}
+.logo {
+  font: 900 27px/1 var(--head);
+}
+.tag {
+  border: 2.5px solid;
+  padding: 1px 6px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.races {
+  margin-left: auto;
+  display: flex;
+}
+.races button {
+  min-height: 44px;
+  padding: 0 5px;
+  border: 0;
+  font-size: 15px;
+  background: none;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.races button[aria-pressed='true'] {
+  color: var(--dark);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.waiting {
+  padding: 30vh var(--pad);
+  text-align: center;
+  font: 800 30px/1.1 var(--head);
+}
+
+.stage {
+  position: relative;
+  height: clamp(380px, 58svh, 620px);
+  overflow: hidden;
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.giant {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  font: 900 100px/0.84 var(--head);
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Keeps the figures clear of the last faint instants when the gap is narrow. */
+.giant.won {
+  -webkit-text-stroke: 9px #fff;
+  paint-order: stroke fill;
+}
+
+.panel {
+  padding: 16px var(--pad) 8px;
+  display: grid;
+  gap: 22px;
+}
+.question {
+  font-size: 19px;
+  font-weight: 600;
+}
+.choice {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  field-sizing: content;
+  background:
+    linear-gradient(var(--tone), var(--tone)) 0 100% / 100% 9px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M0 0h12L6 8z' fill='%2310131c'/%3E%3C/svg%3E") calc(100% - 5px) 45% / 11px 8px no-repeat;
+  padding: 7px 22px 9px 4px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.choice.first {
+  --tone: var(--first);
+}
+.choice.second {
+  --tone: var(--second);
+}
+/* Holds its height, so nothing below jumps when the verdict arrives. */
+.answer {
+  min-height: 216px;
+}
+.answer h2 {
+  font: 800 33px/1 var(--head);
+  margin: 6px 0 8px;
+  text-wrap: balance;
+}
+.answer p + p {
+  margin-top: 8px;
+}
+.caution {
+  border-left: 5px solid var(--dark);
+  padding-left: 11px;
+}
+.hold button,
+.again {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2.5px solid;
+  background: #fff;
+  font-weight: 700;
+}
+.hold button {
+  margin-top: 12px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.map {
+  width: 100%;
+  height: 104px;
+  touch-action: none;
+  cursor: grab;
+}
+.line label {
+  font-weight: 700;
+}
+.hint {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+input[type='range'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: linear-gradient(var(--dark), var(--dark)) center / 100% 3px no-repeat;
+  touch-action: pan-y;
+  cursor: grab;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 36px;
+  background: var(--dark);
+}
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 36px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dark);
+}
+
+.rivals h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.rivals ul {
+  list-style: none;
+  padding: 0;
+}
+.rivals button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  padding: 0 4px;
+  text-align: left;
+}
+.rivals button span:first-child {
+  font-weight: 700;
+}
+.rivals button[aria-pressed='true'] {
+  box-shadow: inset 9px 0 var(--second);
+  padding-left: 17px;
+}
+
+.reading {
+  padding: 30px var(--pad) 44px;
+  max-width: 68ch;
+  display: grid;
+  gap: 12px;
+}
+.reading h2 {
+  font: 800 30px/1 var(--head);
+}
+summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 16px;
+}
+caption {
+  text-align: left;
+  padding-bottom: 6px;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 14px 8px 0;
+  vertical-align: top;
+}
+
+@media (min-width: 861px) {
+  :root {
+    --pad: 44px;
+  }
+  .race {
+    display: contents;
+  }
+  .top {
+    height: 62px;
+    gap: 14px;
+  }
+  .logo {
+    font-size: 32px;
+  }
+  .tag,
+  .races button {
+    font-size: 16px;
+    padding-inline: 10px;
+  }
+  .stage {
+    height: max(270px, calc(100svh - 62px - 236px));
+  }
+  .panel {
+    min-height: 236px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.95fr);
+    gap: 44px;
+    padding-block: 14px;
+    align-items: start;
+  }
+  .answer {
+    min-height: 0;
+  }
+  .answer h2 {
+    font-size: 38px;
+  }
+  .line {
+    grid-template-columns: 130px 1fr;
+  }
+  .map {
+    height: 150px;
+  }
+  .rivals ul:has(li:nth-child(5)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+  }
+  .rivals button {
+    min-height: 34px;
+  }
+}
+@media (min-width: 861px) and (max-height: 660px) {
+  .top {
+    height: 50px;
+    padding-block: 0;
+  }
+  .stage {
+    height: max(250px, calc(100svh - 50px - 212px));
+  }
+  .panel {
+    min-height: 212px;
+    padding-block: 8px;
+    font-size: 16px;
+  }
+  .answer h2 {
+    font-size: 30px;
+    margin: 2px 0 4px;
+  }
+  .question {
+    font-size: 17px;
+  }
+  .map {
+    height: 120px;
+  }
+  .hint {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .rivals button {
+    min-height: 32px;
+  }
+}
