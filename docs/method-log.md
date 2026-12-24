@@ -333,8 +333,8 @@ has been checked yet.
 stop and tell the owner was 55%.
 
 **Against the simple method**, which subtracts recorded times at the nearest point. It
-names a winner nearly every time, so it has no way to be careful, and equal runs are where
-that costs it most.
+names a winner whenever the two times differ at all, which is 92% of real gaps. It has no
+way to be careful, and equal runs are where that costs it most.
 
 | | Trackr | Simple method |
 |---|---|---|
@@ -344,9 +344,8 @@ that costs it most.
 
 **What this doesn't show**
 
-- The small-gap line rests on 67 named winners. 3 of them were equal runs, and
-  none named the slower run. The true rate
-  could be a few points above the limit, and it would take many more races to rule that out.
+- The small-gap line rests on 67 named winners. 3 of them were equal runs, and none
+  named the slower run. The true rate could be a few points above the limit, and it would take many more races to rule that out.
 - Lap ranges are a little wider than they need to be (93.3% held, close to the upper
   limit), so some laps are called too close that needn't be.
 - Races on a simulator say how the engine does against the simulator's idea of GPS error.
