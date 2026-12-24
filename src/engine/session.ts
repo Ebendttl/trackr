@@ -1,5 +1,5 @@
 import { median } from './clean';
-import { ERROR_MODEL, type ErrorModel, FAST_SECONDS, FAST_SIZES, SIZE_SPREAD, SLOW_SIZES, WANDER } from './error-model';
+import { ALLOWANCE, ERROR_MODEL, type ErrorModel, FAST_SECONDS, FAST_SIZES, SIZE_SPREAD, SLOW_SIZES, WANDER } from './error-model';
 import type { Match } from './match';
 import { normals, rngFor } from './random';
 import type { Route } from './route';
@@ -142,6 +142,7 @@ export function readSession(track: Track, route: Route, match: Match, options: S
     }
     done += shares[k]!;
   });
+  spread(times, draws, columns, ALLOWANCE);
   shuffleDraws(times, draws, columns, rng);
   const average = (part: 'slow' | 'fast') => guesses.reduce((sum, m, k) => sum + (m[part] * weights[k]!) / total, 0);
   return new Session(track, draws, t[0]!, first, grid, columns, times, { slow: average('slow'), fast: average('fast') });
@@ -324,7 +325,7 @@ function localTrouble(track: Track, route: Route, t: Float64Array, fix: Int32Arr
   const at = new Float64Array(4);
   const across = new Float64Array(n).fill(NaN);
   for (let i = 0; i < n; i++) if (fix[i]! >= 0) across[i] = offset(track, route, fix[i]!, s[i]!, at) ** 2;
-  const spread = new Float64Array(n);
+  const strays = new Float64Array(n);
   let a = 0;
   let b = 0;
   let sum = 0;
@@ -337,10 +338,10 @@ function localTrouble(track: Track, route: Route, t: Float64Array, fix: Int32Arr
   for (let i = 0; i < n; i++) {
     while (b < n && t[b]! - t[i]! <= 20) add(b++, 1);
     while (t[i]! - t[a]! > 20) add(a++, -1);
-    spread[i] = count > 0 ? Math.sqrt(Math.max(0, sum) / count) : NaN;
+    strays[i] = count > 0 ? Math.sqrt(Math.max(0, sum) / count) : NaN;
   }
-  const usual = Math.max(0.8, median(Array.from(spread).filter((v) => !Number.isNaN(v))));
-  return spread.map((v) => (Number.isNaN(v) ? 1 : Math.min(6, Math.max(1, v / (1.7 * usual)))));
+  const usual = Math.max(0.8, median(Array.from(strays).filter((v) => !Number.isNaN(v))));
+  return strays.map((v) => (Number.isNaN(v) ? 1 : Math.min(6, Math.max(1, v / (1.7 * usual)))));
 }
 
 function best<T>(options: readonly T[], score: (option: T) => number): T {
@@ -394,6 +395,15 @@ function crossings(
       const f = (line - s[i]!) / (s[i + 1]! - s[i]!);
       out[c * draws + d] = t[i]! - t0 + (t[i + 1]! - t[i]!) * f;
     }
+  }
+}
+
+/** Moves every draw away from the average by a factor, line by line. Shared error stays shared. */
+function spread(times: Float32Array, draws: number, columns: number, by: number): void {
+  for (let c = 0; c < columns; c++) {
+    const line = times.subarray(c * draws, (c + 1) * draws);
+    const average = line.reduce((a, b) => a + b, 0) / draws;
+    for (let d = 0; d < draws; d++) line[d] = average + (line[d]! - average) * by;
   }
 }
 

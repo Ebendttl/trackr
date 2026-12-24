@@ -84,3 +84,47 @@ winners are reported next to Trackr's whatever they show.
 
 They are checked against a stopwatch, never used for tuning. A hand-timed lap has
 its own error, taken as a spread of 0.2 s per press.
+
+## 2026-12-24, entry 2: what tuning changed, before the first exam
+
+All of this was learned on `tune` seeds. The pass rule in entry 1 is unchanged.
+
+### Faults found, largest first
+
+1. **Tidy tracks were taken for accurate ones.** A single noise size was judged
+   from second-to-second wobble. GPS can look smooth and sit 3 m off all day. Slow
+   and fast error now have sizes of their own, and the draws are shared between
+   every size the recording can't rule out.
+2. **The athlete took the blame for the GPS.** Sideways scatter was put down to
+   changing lanes, which doesn't affect timing. The lane allowance is now 0.5 m,
+   smaller than people really stray, because the mistake is safer that way round.
+3. **The middle line hugged its own data.** Redrawing the route from the attempts
+   followed each one's wobbles, and the closer fit was read as accuracy. The
+   corrections are now blended over 30 m. This alone took separate recordings from
+   82% to about 90%.
+4. **Slowing down was read as GPS error.** Speed is now allowed to change where the
+   fixes plainly show it.
+5. **Jumps lasting several fixes** dragged the answer along. The engine now keeps
+   the longest chain of fixes in which every step is possible.
+
+### Changes to the simulator
+
+Three things were unfair or impossible, and were changed: athletes changed speed
+at once at a line; a long stop in a short lap forced a sprint; and some stopped
+just short of the line, so there was no true time to compare with.
+
+### An allowance that is not theory
+
+Errors were still 6% to 8% larger than claimed, mostly where a jump met a silence.
+Every range is widened by 8% to cover it. That number comes from tuning races.
+
+### Last tuning result
+
+600 races: 90.8% (separate) and 93.1% (laps) of 90% ranges held, 2.2% of equal runs
+were given a winner, 0.6% of named winners were wrong, 1.7% were refused.
+
+### The exam
+
+`npx tsx scripts/evaluate.ts exam-1 2100 500`, run once on the commit that adds
+this entry. It adds four things tuning never saw: three route shapes (there and
+back, nearly straight, figure of eight), a noisier phone, and cycling.
