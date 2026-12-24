@@ -24,6 +24,8 @@ test('everything works with the server gone', async ({ page }, info) => {
   await expect(page.locator('.rivals li')).toHaveCount(9);
   await page.goto(`${base}/method/`);
   await expect(page.locator('h1')).toHaveText('How it works');
+  await page.goto(`${base}/nowhere/`);
+  await expect(page.locator('h1')).toHaveText('No page here');
   await page.goto(`${base}/runs/`);
   await page.locator('#files').setInputFiles(['1', '3', '6'].map((d) => `public/samples/park-${d}-dec.gpx`));
   await page.getByRole('link', { name: 'Race these 3' }).click();

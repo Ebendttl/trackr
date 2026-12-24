@@ -19,7 +19,8 @@ createServer((request, response) => {
     if (!path.endsWith('/')) return response.writeHead(308, { location: `${path}/` }).end();
     file = join(file, 'index.html');
   }
-  const found = existsSync(file);
+  // Hosts such as Vercel answer for this page as "not found", even when asked for it by name.
+  const found = existsSync(file) && path !== '/404.html';
   if (!found) file = 'dist/404.html';
   response.writeHead(found ? 200 : 404, { 'content-type': KINDS[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
 }).listen(Number(port), host, () => console.log(`http://${host}:${port}`));

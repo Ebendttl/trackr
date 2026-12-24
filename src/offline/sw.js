@@ -7,9 +7,17 @@
  */
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
+const MISSING = '/404.html';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })))));
+  const fresh = (file) => new Request(file, { cache: 'reload' });
+  event.waitUntil(
+    caches.open(VERSION).then(async (cache) => {
+      await cache.addAll(FILES.filter((file) => file !== MISSING).map(fresh));
+      // A host may answer for this one as "not found", which addAll would take as a failure of them all.
+      await cache.put(MISSING, await fetch(fresh(MISSING)));
+    }),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -34,7 +42,7 @@ self.addEventListener('fetch', (event) => {
       try {
         return await fetch(request);
       } catch (error) {
-        const missing = request.mode === 'navigate' && (await cache.match('/404.html'));
+        const missing = request.mode === 'navigate' && (await cache.match(MISSING));
         if (missing) return missing;
         throw error;
       }
