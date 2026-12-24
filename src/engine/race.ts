@@ -124,6 +124,10 @@ export type Caution = 'jump' | 'moved line';
 /** From this chance upwards, a jump near a line is worth telling people about. */
 const WORTH_SAYING = 0.03;
 
+export function cautionsFor(moved: Race['moved'], misled: number): Caution[] {
+  return [...(misled >= WORTH_SAYING ? (['jump'] as const) : []), ...(moved.start + moved.finish > 0 ? (['moved line'] as const) : [])];
+}
+
 export interface Line {
   distance: number;
   times: { attempt: Attempt; elapsed: Range }[];
@@ -147,12 +151,8 @@ export function atLine(race: Race, distance: number): Line {
       const a = draws.get(first);
       const b = draws.get(second);
       if (!a || !b) throw new RaceError('That attempt never reached this line.');
-      const moved = race.moved.start + race.moved.finish > 0;
       const misled = Math.max(...[first, second].flatMap((x) => [x.session.misled(x.origin), x.session.misled(x.origin + distance)]));
-      const cautions: Caution[] = [];
-      if (misled >= WORTH_SAYING) cautions.push('jump');
-      if (moved) cautions.push('moved line');
-      return { ...gapBetween(a, b, moved), cautions };
+      return { ...gapBetween(a, b, race.moved.start + race.moved.finish > 0), cautions: cautionsFor(race.moved, misled) };
     },
   };
 }

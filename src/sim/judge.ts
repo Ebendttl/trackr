@@ -1,6 +1,6 @@
-import { type Attempt, atLine, elapsed, setUpRace } from '../engine/race';
+import { type Attempt, atLine, elapsed, type Race, setUpRace } from '../engine/race';
 import { simpleElapsed } from '../engine/simple';
-import { type Closeness, type Force, simulate } from './world';
+import { type Closeness, type Force, simulate, type SimulatedRace } from './world';
 
 /** What happened to one pair of attempts whose true gap is known. */
 export interface Pair {
@@ -32,6 +32,22 @@ export interface Judged {
   milliseconds: number;
 }
 
+/** How long each attempt really took to a line, which only the simulator can know. */
+export function truthsAt(world: SimulatedRace, race: Race, distance: number): (number | null)[] {
+  const at = new Float64Array(4);
+  return race.attempts.map((a) => {
+    const recording = world.recordings.findIndex((r) => r.id === a.session.track.id);
+    const cross = (s: number) => {
+      race.route.sample(s, at);
+      const about = a.session.crossing(s);
+      return about && world.truth(recording, at, race.plane, about.slice().sort()[about.length >> 1]!);
+    };
+    const from = cross(a.origin);
+    const to = cross(a.origin + distance);
+    return from === null || to === null || !elapsed(a, distance) ? null : to - from;
+  });
+}
+
 /** Runs one simulated race through the engine and marks it against the truth. */
 export function judge(seed: string, exam: boolean, draws: number, force: Force = {}): Judged {
   const world = simulate(seed, exam, force);
@@ -45,22 +61,7 @@ export function judge(seed: string, exam: boolean, draws: number, force: Force =
       return { ...base, refused: `found ${found} of ${world.attempts} attempts`, milliseconds: done() };
     }
     const recordingOf = (a: Attempt) => world.recordings.find((r) => r.id === a.session.track.id)!;
-    const measure = (distance: number) => {
-      const line = atLine(race, distance);
-      const truths = race.attempts.map((a) => {
-        const recording = world.recordings.findIndex((r) => r.id === a.session.track.id);
-        const at = new Float64Array(4);
-        const cross = (s: number) => {
-          race.route.sample(s, at);
-          const about = a.session.crossing(s);
-          return about && world.truth(recording, at, race.plane, about.slice().sort()[about.length >> 1]!);
-        };
-        const from = cross(a.origin);
-        const to = cross(a.origin + distance);
-        return from === null || to === null || !elapsed(a, distance) ? null : to - from;
-      });
-      return { line, truths };
-    };
+    const measure = (distance: number) => ({ line: atLine(race, distance), truths: truthsAt(world, race, distance) });
 
     const finish = measure(race.length);
     if (finish.truths.includes(null)) return { ...base, refused: 'no true crossing near the line', milliseconds: done() };

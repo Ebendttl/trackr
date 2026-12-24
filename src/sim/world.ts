@@ -31,6 +31,9 @@ export type Force = Partial<Receiver> & {
   lane?: number;
   /** How much pace varies within a run, as a share. */
   moods?: number;
+  /** Choose the kind of race, and how many attempts it has. */
+  race?: 'separate' | 'laps';
+  attempts?: number;
 };
 
 const DT = 0.25;
@@ -42,7 +45,8 @@ const ORIGIN = { lat: 6.6018, lon: 3.3515 };
 /** One simulated race. `exam` adds shapes, a receiver and a sport that tuning never sees. */
 export function simulate(seed: string, exam: boolean, force: Force = {}): SimulatedRace {
   const rng = rngFor(seed, 'world');
-  const kind = pick(rng, ['separate', 'laps'] as const);
+  const anyKind = pick(rng, ['separate', 'laps'] as const);
+  const kind = force.race ?? anyKind;
   const closeness = pick(rng, ['equal', 'close', 'clear'] as const);
   const ground = pick<(r: Rng) => Ground>(rng, (exam ? examShapes(seed) : TUNING)[kind])(rng);
   const plane = new Plane(ORIGIN.lat, ORIGIN.lon);
@@ -65,7 +69,8 @@ export function simulate(seed: string, exam: boolean, force: Force = {}): Simula
   }
 
   const sport = exam && rng() < 0.2 ? 'ride' : 'run';
-  const attempts = kind === 'laps' ? Math.round(between(rng, 3, 7)) : pick(rng, [2, 2, 3, 4, 6]);
+  const usualCount = kind === 'laps' ? Math.round(between(rng, 3, 7)) : pick(rng, [2, 2, 3, 4, 6]);
+  const attempts = force.attempts ?? usualCount;
   const pace = sport === 'ride' ? between(rng, 6, 9) : between(rng, 2.3, 4.6);
   const hills = [1, 2, 3].map((k) => ({ k, a: between(rng, 0, 0.05), p: between(rng, 0, 6.28) }));
   const maybe = rng() < 0.25;
