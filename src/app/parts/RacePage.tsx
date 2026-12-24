@@ -1,15 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Giant } from './Giant';
 import { RouteMap } from './RouteMap';
-import { RACE, type Scene, SHOW, type Size, spanFor } from './stage';
+import { Share } from './Share';
+import { RACE, type Scene, SHOW, type Size, spanFor } from '../stage';
 import { Strip } from './Strip';
-import { compare, type RaceView, type RunView } from './view';
-import { clock, shortWords, wordsFor } from './words';
+import { compare, type RaceView, type RunView } from '../view';
+import { clock, shortWords, wordsFor } from '../words';
 
 interface Props {
   view: RaceView;
   title: string;
+  /** Which two are compared first, by name. */
   start: { first: string; second: string };
+  /** The way to the other demo race, on screens with no room for it in the header. */
+  children?: ReactNode;
+  onFinish?: () => void;
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,7 +24,7 @@ const heldAt = () => {
   return Number.isFinite(at) ? Math.min(SHOW, Math.max(0, at)) : null;
 };
 
-export function RacePage({ view, title, start }: Props) {
+export function RacePage({ view, title, start, children, onFinish }: Props) {
   const find = (name: string, otherwise: number) => Math.max(0, view.runs.findIndex((r) => r.name === name)) || otherwise;
   const [firstAt, setFirst] = useState(() => find(start.first, 0));
   const [secondAt, setSecond] = useState(() => find(start.second, 0));
@@ -41,6 +46,11 @@ export function RacePage({ view, title, start }: Props) {
   );
   const words = wordsFor(comparison);
   const done = show >= SHOW;
+  const [sharing, setSharing] = useState(false);
+
+  useEffect(() => {
+    if (done) onFinish?.();
+  }, [done]);
 
   useEffect(() => {
     if (!playing) return;
@@ -92,48 +102,17 @@ export function RacePage({ view, title, start }: Props) {
   const metres = Math.round(distance).toLocaleString('en-GB');
 
   return (
-    <main className="race">
-      <h1 className="unseen">Did you really go faster, or was it GPS error?</h1>
+    <>
       <section className="stage" aria-label="The strip">
         <Strip scene={scene} show={show} onSize={setSize} />
-        {size && done && <Giant scene={scene} size={size} text={words.giant} won={comparison.verdict.winner !== null} />}
+        {size && done && <Giant scene={scene} size={size} text={words.giant} />}
       </section>
 
-      <section className="panel">
-        <div className="answer">
-          <p className="question">
-            Did <RunChoice label="Blue run" tone="first" runs={view.runs} value={firstAt} onPick={(i) => pick('first', i)} /> beat{' '}
-            <RunChoice label="Yellow run" tone="second" runs={view.runs} value={secondAt} onPick={(i) => pick('second', i)} />?
-          </p>
-          {done ? (
-            <div aria-live="polite">
-              <h2>{words.headline}</h2>
-              <p>
-                {words.range} {words.odds}
-              </p>
-              {words.colours && <p>{words.colours}</p>}
-              {words.cautions.map((c) => (
-                <p key={c} className="caution">
-                  {c}
-                </p>
-              ))}
-            </div>
-          ) : (
-            <div className="hold">
-              <Caption show={show} title={title} count={view.runs.length} length={view.length} />
-              <button type="button" onClick={finish}>
-                Skip to the finish
-              </button>
-            </div>
-          )}
-        </div>
-
+      <section className="panel" aria-label="The verdict">
         <div className="line">
           <RouteMap view={view} distance={distance} onMove={moveLine} />
           <div>
-            <label htmlFor="line">
-              {atFinish ? `At the finish, ${metres} m` : `At ${metres} m of ${Math.round(view.length).toLocaleString('en-GB')}`}
-            </label>
+            <label htmlFor="line">{atFinish ? `At the finish, ${metres} m` : `At ${metres} m of ${Math.round(view.length).toLocaleString('en-GB')}`}</label>
             <input
               id="line"
               type="range"
@@ -151,26 +130,80 @@ export function RacePage({ view, title, start }: Props) {
               }}
             />
             <p className="hint">Drag the line to see who was ahead anywhere on the route.</p>
-            {done && (
-              <button type="button" className="again" onClick={again}>
-                Race again
-              </button>
-            )}
           </div>
         </div>
 
-        <Rivals view={view} first={first} second={second} distance={distance} hidden={!done} onPick={(i) => pick('second', i)} />
+        <div className="answer">
+          <p className="question">
+            Did <RunChoice label="Blue run" tone="first" runs={view.runs} value={firstAt} onPick={(i) => pick('first', i)} /> beat{' '}
+            <RunChoice label="Yellow run" tone="second" runs={view.runs} value={secondAt} onPick={(i) => pick('second', i)} />?
+          </p>
+          {done ? (
+            <div aria-live="polite">
+                <h2>{words.headline}</h2>
+                {words.needed && <p className="needed">{words.needed}</p>}
+                <p>
+                  {words.range} {words.odds}
+                </p>
+                {words.colours && <p>{words.colours}</p>}
+                {words.cautions.map((c) => (
+                  <p key={c} className="caution">
+                    {c}
+                  </p>
+                ))}
+            </div>
+          ) : (
+            <Caption show={show} title={title} count={view.runs.length} length={view.length} />
+          )}
+        </div>
+
+        <p className="actions">
+          {done ? (
+            <>
+              <button type="button" onClick={again}>
+                Race again
+              </button>
+              <button type="button" onClick={() => setSharing(true)}>
+                Share
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={finish}>
+              Skip to the finish
+            </button>
+          )}
+        </p>
+
+        <div className="rivals">
+          {done && <Rivals view={view} first={first} second={second} distance={distance} onPick={(i) => pick('second', i)} />}
+          {children}
+        </div>
       </section>
 
-      <section className="reading">
+      <section className="reading" id="reading">
         <h2>How to read the strip</h2>
         <p>
           A photo-finish camera looks only at the line, and lays each instant beside the one before. So {size?.down ? 'down' : 'across'} the page is time, not distance. Each thin line here is one instant. The thicker it is, the likelier that run crossed then.
         </p>
-        <p>Trackr works this out from GPS. It isn’t a photograph.</p>
+        <p>
+          Where blue and yellow mix to green, either run could have been there. Trackr works this out from GPS. It isn’t a photograph.
+        </p>
+        {view.leftOut.length > 0 && (
+          <div className="caution">
+            <p>Left out of this race:</p>
+            <ul>
+              {view.leftOut.map((l) => (
+                <li key={l.name}>
+                  {l.name}. {l.why}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <StripTable view={view} first={first} distance={distance} />
       </section>
-    </main>
+      {sharing && <Share scene={scene} onClose={() => setSharing(false)} />}
+    </>
   );
 }
 
@@ -188,12 +221,15 @@ function RunChoice({ label, tone, runs, value, onPick }: { label: string; tone: 
 
 /** What the show is doing, said while it happens. */
 function Caption({ show, title, count, length }: { show: number; title: string; count: number; length: number }) {
+  const metres = `${Math.round(length).toLocaleString('en-GB')} m`;
   const [big, small] =
-    show < RACE - 2.2
-      ? [title, `All ${count} start together. ${Math.round(length).toLocaleString('en-GB')} m to the line.`]
-      : show < RACE
-        ? ['Now look only at the line', 'The road straightens. Each runner’s place is now how many seconds they are from it.']
-        : ['Now the page is time', 'Each instant at the line is laid beside the last, the way a photo-finish camera does it.'];
+    show < RACE * 0.4
+      ? ['Did you really go faster?', `Or was it GPS error? ${title}, all started together. ${metres} to the line.`]
+      : show < RACE - 2.2
+        ? [title, `All ${count} started together. ${metres} to the line.`]
+        : show < RACE
+          ? ['Now look only at the line', 'The road straightens. Each runner’s place is now how many seconds they are from it.']
+          : ['Now the page is time', 'Each instant at the line is laid beside the last, the way a photo-finish camera does it.'];
   return (
     <>
       <h2>{big}</h2>
@@ -203,14 +239,13 @@ function Caption({ show, title, count, length }: { show: number; title: string; 
 }
 
 /** Everyone else against the blue run. Choosing one brings its colour in. */
-function Rivals({ view, first, second, distance, hidden, onPick }: { view: RaceView; first: RunView; second: RunView; distance: number; hidden: boolean; onPick: (index: number) => void }) {
+function Rivals({ view, first, second, distance, onPick }: { view: RaceView; first: RunView; second: RunView; distance: number; onPick: (index: number) => void }) {
   const list = useMemo(
-    () => (hidden ? [] : view.runs.map((run, index) => ({ run, index, says: run === first ? null : shortWords(compare(view, first, run, distance)) }))),
-    [view, first, distance, hidden],
+    () => view.runs.map((run, index) => ({ run, index, says: run === first ? null : shortWords(compare(view, first, run, distance)) })),
+    [view, first, distance],
   );
-  if (hidden) return <div className="rivals" />;
   return (
-    <div className="rivals">
+    <>
       <h3>{first.name} against</h3>
       <ul>
         {list.map(
@@ -225,7 +260,7 @@ function Rivals({ view, first, second, distance, hidden, onPick }: { view: RaceV
             ),
         )}
       </ul>
-    </div>
+    </>
   );
 }
 

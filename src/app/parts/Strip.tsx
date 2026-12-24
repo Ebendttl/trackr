@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { draw, type Scene, type Size } from './stage';
+import { draw, type Scene, type Size } from '../stage';
 
 /** Holds the canvas at the right size and hands every instant to the stage. */
 export function Strip({ scene, show, onSize }: { scene: Scene; show: number; onSize: (size: Size) => void }) {

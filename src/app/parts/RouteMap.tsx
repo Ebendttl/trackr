@@ -1,5 +1,5 @@
 import { type PointerEvent, useMemo, useRef } from 'react';
-import { type RaceView, roadAt } from './view';
+import { type RaceView, roadAt } from '../view';
 
 /** The whole route, small, with the line on it. The line can be dragged along the road. */
 export function RouteMap({ view, distance, onMove }: { view: RaceView; distance: number; onMove: (distance: number) => void }) {

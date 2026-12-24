@@ -4,11 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Trackr: did you really go faster?</title>
-    <meta name="description" content="Races your runs of one route against each other, and says who won only when GPS error can't explain the gap." />
+    <meta name="description" content="Races your runs of one route against each other, and names a winner only when GPS error can’t explain the gap." />
     <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="https://trackrie.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://trackrie.vercel.app/" />
+    <meta property="og:title" content="Trackr: did you really go faster?" />
+    <meta property="og:description" content="Races your runs of one route against each other, and names a winner only when GPS error can’t explain the gap." />
+    <meta property="og:image" content="https://trackrie.vercel.app/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A simulated race. Sunday, in blue, and Tuesday, in yellow, with 9.0 seconds of white between them." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/demo/three.race" as="fetch" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" data-page="home"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
