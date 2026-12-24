@@ -338,13 +338,14 @@ that costs it most.
 
 | | Trackr | Simple method |
 |---|---|---|
-| Real gaps given the wrong winner | under 0.1% | 12.5% |
-| Real gaps called too close | 45.5% | almost never |
+| Real gaps given the wrong winner | 2 of 6,317 | 12.5% |
+| Real gaps with no winner named | 45.5% | 7.8% |
 | Equal runs given a winner | 1.1% | 78.0% |
 
 **What this doesn't show**
 
-- The small-gap line rests on 67 named winners, 3 of them wrong or equal. The true rate
+- The small-gap line rests on 67 named winners. 3 of them were equal runs, and
+  none named the slower run. The true rate
   could be a few points above the limit, and it would take many more races to rule that out.
 - Lap ranges are a little wider than they need to be (93.3% held, close to the upper
   limit), so some laps are called too close that needn't be.
