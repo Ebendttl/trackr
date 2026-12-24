@@ -308,3 +308,44 @@ last figure was 42% in exam 2: being careful has a price, and this is it.
 `npx tsx scripts/evaluate.ts exam-3 3000 500`, run once on the commit that adds this
 entry. The new shapes are a staircase of short blocks and a dumbbell, two loops joined by
 a road run both ways.
+
+## 2026-12-24, entry 8: exam 3 passed
+
+All eleven lines pass, on 3,000 races the engine had never seen. The full output is in
+[results/exam-3.txt](results/exam-3.txt). Everything here is simulated. No real recording
+has been checked yet.
+
+| Line | Result | Needed |
+|---|---|---|
+| 90% ranges, separate recordings | 91.9% of 3,441 | 87% to 94% |
+| 90% ranges, laps | 93.3% of 5,928 | 87% to 94% |
+| 90% ranges, each condition | 89.5% to 95.2% | 82% to 97% |
+| Equal runs given a winner | 1.1% of 3,052, up to 1.6% | at most 4%, up to 5% |
+| Named winners that are wrong | 0.1% of 3,440 | at most 2% |
+| Gaps of 10 s or more named right | 97.7% of 1,653 | at least 85% |
+| Races refused or miscounted | 1.2% of 3,000 | at most 3% |
+| Winners named by under 2 s, wrong or equal | 4.5% of 67 | at most 8% |
+| 90% ranges, cycling | 91.5% of 1,844 | 87% to 95% |
+| 90% ranges, moved line | 88.6% of 211 | 85% to 97% |
+| Stated odds against what happened | worst band 4.1 points out | within 7 |
+
+**Too close to call: 45.5% of real gaps.** It was 42% in exam 2. The point at which to
+stop and tell the owner was 55%.
+
+**Against the simple method**, which subtracts recorded times at the nearest point. It
+names a winner nearly every time, so it has no way to be careful, and equal runs are where
+that costs it most.
+
+| | Trackr | Simple method |
+|---|---|---|
+| Real gaps given the wrong winner | under 0.1% | 12.5% |
+| Real gaps called too close | 45.5% | almost never |
+| Equal runs given a winner | 1.1% | 78.0% |
+
+**What this doesn't show**
+
+- The small-gap line rests on 67 named winners, 3 of them wrong or equal. The true rate
+  could be a few points above the limit, and it would take many more races to rule that out.
+- Lap ranges are a little wider than they need to be (93.3% held, close to the upper
+  limit), so some laps are called too close that needn't be.
+- Races on a simulator say how the engine does against the simulator's idea of GPS error.

@@ -1,0 +1,68 @@
+PASS RULE
+pass  90% ranges, separate recordings    91.9% of 3441   (needs 87% to 94%)
+pass  90% ranges, laps                   93.3% of 5928   (needs 87% to 94%)
+pass  90% ranges, worst condition        89.5% to 95.2%   (needs 82% to 97% in each)
+pass  Equal runs given a winner          1.1% of 3052, up to 1.6%   (needs at most 4%, up to 5%)
+pass  Named winners that are wrong       0.1% of 3440   (needs at most 2%)
+pass  Gaps of 10 s or more named right   97.7% of 1653   (needs at least 85%)
+pass  Races refused or miscounted        1.2% of 3000   (needs at most 3%)
+pass  Stated gap under 2 s, wrong or equal 4.5% of 67   (needs at most 8%)
+pass  90% ranges, cycling                91.5% of 1844   (needs 87% to 95%)
+pass  90% ranges, moved line             88.6% of 211   (needs 85% to 97%)
+pass  Odds against what happened         worst band 4.1 points out   (needs within 7 points)
+
+WRONG WINNERS                Trackr names  of those wrong | wrong over all pairs: Trackr   simple method
+true gap under 1 s             1.8%          5.0%         |                         0.1%    33.2%   n=1124
+1 to 2 s                      13.4%          0.8%         |                         0.1%    20.8%   n=969
+2 to 4 s                      49.2%          0.0%         |                         0.0%    11.7%   n=1278
+4 to 10 s                     80.9%          0.0%         |                         0.0%     3.8%   n=1293
+10 s or more                  97.7%          0.0%         |                         0.0%     1.0%   n=1653
+all real gaps                 54.5%          0.1%         |                         0.0%    12.5%   n=6317
+equal runs: Trackr names a winner   1.1%, simple method  78.0%
+too close to call, of all real gaps:  45.5%   (stop and tell the owner above 55%)
+
+STATED ODDS                  said      happened
+50% to 60%                 54.9%    59.1%   n=303
+60% to 70%                 64.7%    62.9%   n=348
+70% to 80%                 75.0%    73.4%   n=368
+80% to 90%                 85.2%    86.6%   n=539
+90% to 99%                 95.6%    95.9%   n=1269
+99% to 100%                99.9%    99.9%   n=3490
+
+EACH CONDITION               90% range holds   half-width   equal given a winner
+attempts: three or more       93.0%        1.9 s     1.1%   n=8764
+attempts: two                 90.1%        2.3 s     0.9%   n=605
+jumps or gaps: no             94.3%        1.8 s     0.5%   n=3181
+jumps or gaps: yes            92.0%        2.1 s     1.5%   n=6188
+pauses: no                    93.2%        2.0 s     1.1%   n=7013
+pauses: yes                   91.5%        2.0 s     1.0%   n=2356
+receiver: phone               91.3%        2.4 s     2.0%   n=2921
+receiver: watch               93.5%        1.8 s     0.7%   n=6448
+sampling: every second        92.7%        2.0 s     1.2%   n=3955
+sampling: sparse              92.8%        1.9 s     1.1%   n=5414
+setting: city                 92.4%        2.3 s     0.9%   n=3136
+setting: open                 93.0%        1.8 s     1.2%   n=6233
+shape: block                  94.7%        2.1 s     1.1%   n=1618
+shape: dumbbell               95.1%        1.9 s     0.3%   n=913
+shape: figure of eight        91.9%        1.8 s     1.2%   n=951
+shape: hairpins               95.2%        1.8 s     0.0%   n=981
+shape: lollipop               91.9%        2.2 s     1.8%   n=542
+shape: park                   91.2%        1.9 s     1.9%   n=1525
+shape: staircase              93.8%        2.3 s     1.4%   n=497
+shape: straight               89.5%        2.1 s     0.7%   n=456
+shape: streets                90.1%        2.1 s     1.3%   n=505
+shape: there and back         91.1%        2.4 s     2.9%   n=504
+shape: track                  92.1%        1.4 s     0.0%   n=877
+sport: ride                   91.5%        1.0 s     1.0%   n=1844
+sport: run                    93.1%        2.2 s     1.2%   n=7525
+separate: error is 0.96 times what the range implies (1 is ideal)
+laps: error is 0.89 times what the range implies (1 is ideal)
+90% ranges at a random line partway:  92.3% of 2961
+lines moved in to recorded ground:   2.1% of races, by 59 m (middle) and 199 m (most); 90% ranges there:  88.6% of 211
+refused 14: found 5 of 6 attempts
+refused 10: found 3 of 4 attempts
+refused 4: found 6 of 7 attempts
+refused 2: found 2 of 3 attempts
+refused 6: found 4 of 5 attempts
+refused 1: Only one attempt was found. A race needs at least two.
+time per race: middle 607 ms, slowest 4634 ms
