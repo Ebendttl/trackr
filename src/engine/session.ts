@@ -11,7 +11,13 @@ const LONGEST_STEP = 3.1;
 /** Squared surprise that a well-behaved fix exceeds about once in 5,000. */
 const SURPRISING = 17;
 /** A line this close beyond the first or last fix can still be timed, in metres. */
-const OVERRUN = 15;
+export const OVERRUN = 25;
+/** Moments added before the first fix and after the last, so that doubt grows there too. */
+const BEYOND = 3;
+/** Seconds either side over which a change of pace is judged. */
+const CHANGE_OVER = 10;
+/** Freedom given to speed at a stop: enough to halt or set off within a step or two. */
+const STOPPING = 1.5;
 
 let sharedNormals: NormalTable | undefined;
 
@@ -31,6 +37,8 @@ export class Session {
   constructor(
     readonly track: Track,
     readonly draws: number,
+    /** The clock time that every stored time counts from. */
+    readonly clock: number,
     from: number,
     grid: number,
     columns: number,
@@ -55,7 +63,7 @@ export class Session {
     for (let d = 0; d < this.draws; d++) {
       const a = this.#times[lo * this.draws + d]!;
       const b = this.#times[(lo + 1) * this.draws + d]!;
-      out[d] = this.track.t[0]! + a + (b - a) * f;
+      out[d] = this.clock + a + (b - a) * f;
     }
     return out;
   }
@@ -70,16 +78,16 @@ export interface SessionOptions {
 
 export function readSession(track: Track, route: Route, match: Match, options: SessionOptions): Session | null {
   const { draws = 1000, model = ERROR_MODEL, attempts } = options;
-  const nodes = layOut(track, match);
+  const nodes = layOut(track, route, match);
   if (!nodes) return null;
   const { t, fix, typical } = nodes;
   let progress: Float64Array = nodes.progress;
   const n = t.length;
 
-  const loose = pauses(t, progress, fix, typical);
+  const restless = paceChanges(t, progress, fix, typical);
   const extra = new Float64Array(n);
   const start: Start = { s: progress[0]!, sVar: 100, v: typical, vVar: (0.6 * typical) ** 2 };
-  const moments = (s: Float64Array, local: Float64Array) => linearise(track, route, t, fix, s, extra, local, loose);
+  const moments = (s: Float64Array, local: Float64Array) => linearise(track, route, t, fix, s, extra, local, restless);
 
   // The first pass refuses fixes that jump away from everything before them.
   const flat = new Float64Array(n).fill(1);
@@ -120,8 +128,8 @@ export function readSession(track: Track, route: Route, match: Match, options: S
   const rng = rngFor(track.id, 'draws');
   const table = (sharedNormals ??= new NormalTable(normals(rngFor('normals'))));
   const shares = shareOut(weights.map((w) => w / total), draws);
-  const first = progress[0]! - OVERRUN;
-  const span = progress[n - 1]! + OVERRUN - first;
+  const first = progress[BEYOND]! - OVERRUN;
+  const span = progress[n - 1 - BEYOND]! + OVERRUN - first;
   const columns = Math.max(2, Math.min(4000, Math.ceil(span / 5) + 1));
   const grid = span / (columns - 1);
   const times = new Float32Array(draws * columns);
@@ -136,12 +144,12 @@ export function readSession(track: Track, route: Route, match: Match, options: S
   });
   shuffleDraws(times, draws, columns, rng);
   const average = (part: 'slow' | 'fast') => guesses.reduce((sum, m, k) => sum + (m[part] * weights[k]!) / total, 0);
-  return new Session(track, draws, first, grid, columns, times, { slow: average('slow'), fast: average('fast') });
+  return new Session(track, draws, t[0]!, first, grid, columns, times, { slow: average('slow'), fast: average('fast') });
 }
 
 /** Puts the fixes that are on the route on one timeline, with extra moments in the gaps. */
-function layOut(track: Track, match: Match) {
-  const on: number[] = [];
+function layOut(track: Track, route: Route, match: Match) {
+  let on: number[] = [];
   for (let i = 0; i < track.t.length; i++) if (!Number.isNaN(match.s[i]!)) on.push(i);
   if (on.length < 10) return null;
   const speeds: number[] = [];
@@ -151,47 +159,116 @@ function layOut(track: Track, match: Match) {
     if (v > 0.5) speeds.push(v);
   }
   const typical = Math.max(0.7, median(speeds) || 0.7);
+  on = believable(track, match.s, offsets(track, route, match.s), on, typical);
+  if (on.length < 10) return null;
   const t: number[] = [];
   const s: number[] = [];
   const fix: number[] = [];
+  const add = (time: number, progress: number, index: number) => {
+    t.push(time);
+    s.push(progress);
+    fix.push(index);
+  };
+  const beyond = (i: number, seconds: number) => add(track.t[i]! + seconds, match.s[i]! + seconds * typical, -1);
+  for (let k = BEYOND; k > 0; k--) beyond(on[0]!, -3 * k);
   on.forEach((i, k) => {
     if (k > 0) {
       const from = on[k - 1]!;
       const gap = track.t[i]! - track.t[from]!;
       const parts = Math.min(400, Math.ceil(gap / LONGEST_STEP));
       for (let p = 1; p < parts; p++) {
-        t.push(track.t[from]! + (gap * p) / parts);
-        s.push(match.s[from]! + ((match.s[i]! - match.s[from]!) * p) / parts);
-        fix.push(-1);
+        add(track.t[from]! + (gap * p) / parts, match.s[from]! + ((match.s[i]! - match.s[from]!) * p) / parts, -1);
       }
     }
-    t.push(track.t[i]!);
-    s.push(match.s[i]!);
-    fix.push(i);
+    add(track.t[i]!, match.s[i]!, i);
   });
+  for (let k = 1; k <= BEYOND; k++) beyond(on.at(-1)!, 3 * k);
   return { t: Float64Array.from(t), progress: Float64Array.from(s), fix: Int32Array.from(fix), typical };
 }
 
-/** Speed is held fairly steady, except around stops, where it may change at once. */
-function pauses(t: Float64Array, s: Float64Array, fix: Int32Array, typical: number): Float64Array {
+/**
+ * Speed is held fairly steady, except where the fixes plainly show it changing:
+ * a stop, a start, or easing off after a finish line. Without this the engine
+ * would sooner believe in a large GPS error than in a runner who slowed down.
+ */
+function paceChanges(t: Float64Array, s: Float64Array, fix: Int32Array, typical: number): Float64Array {
   const n = t.length;
   const slow = new Uint8Array(n);
-  let a = 0;
-  let b = 0;
+  const restless = new Float64Array(n);
+  /** Speed between the moments nearest to two times, or NaN off either end. */
+  const speed = (from: number, to: number) => {
+    const a = nearest(t, from);
+    const b = nearest(t, to);
+    return t[b]! - t[a]! < 4 ? NaN : (s[b]! - s[a]!) / (t[b]! - t[a]!);
+  };
   for (let i = 0; i < n; i++) {
-    while (t[i]! - t[a]! > 5) a++;
-    while (b < n - 1 && t[b]! - t[i]! < 5) b++;
-    slow[i] = (s[b]! - s[a]!) / Math.max(1, t[b]! - t[a]!) < 0.4 * typical ? 1 : 0;
+    slow[i] = speed(t[i]! - 5, t[i]! + 5) < 0.4 * typical ? 1 : 0;
+    const change = Math.abs(speed(t[i]!, t[i]! + CHANGE_OVER) - speed(t[i]! - CHANGE_OVER, t[i]!));
+    // Differences below about half a metre a second are what GPS error alone would show.
+    if (change > 0.5) restless[i] = (change - 0.5) ** 2 / CHANGE_OVER;
   }
-  const loose = new Float64Array(n).fill(1);
   for (let i = 1; i < n; i++) {
     const inGap = fix[i]! < 0 || fix[i - 1]! < 0;
     if (slow[i] !== slow[i - 1] || (inGap && slow[i])) {
-      for (let j = i; j >= 0 && t[i]! - t[j]! < 6; j--) loose[j] = 60;
-      for (let j = i; j < n && t[j]! - t[i]! < 6; j++) loose[j] = 60;
+      for (let j = i; j >= 0 && t[i]! - t[j]! < 6; j--) restless[j] = STOPPING;
+      for (let j = i; j < n && t[j]! - t[i]! < 6; j++) restless[j] = STOPPING;
     }
   }
-  return loose;
+  return restless;
+}
+
+/** Metres to the left of the route at a given progress. */
+function offset(track: Track, route: Route, i: number, s: number, at: Float64Array): number {
+  route.sample(s, at);
+  return (track.y[i]! - at[1]!) * at[2]! - (track.x[i]! - at[0]!) * at[3]!;
+}
+
+function offsets(track: Track, route: Route, s: Float64Array): Float64Array {
+  const at = new Float64Array(4);
+  return s.map((v, i) => (Number.isNaN(v) ? NaN : offset(track, route, i, v, at)));
+}
+
+/** Index of the moment closest to a time. */
+function nearest(t: Float64Array, time: number): number {
+  let lo = 0;
+  let hi = t.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (t[mid]! <= time) lo = mid;
+    else hi = mid;
+  }
+  return time - t[lo]! <= t[hi]! - time ? lo : hi;
+}
+
+/**
+ * Picks the fixes that tell one believable story. People don't leap forwards,
+ * run backwards or skip sideways, but a poor signal does all three, often for
+ * several fixes in a row. The longest chain in which every step is possible
+ * leaves such a group out, whichever way it jumped.
+ */
+function believable(track: Track, s: Float64Array, across: Float64Array, on: readonly number[], typical: number): number[] {
+  const longest = new Int32Array(on.length).fill(1);
+  const from = new Int32Array(on.length).fill(-1);
+  let end = 0;
+  for (let k = 0; k < on.length; k++) {
+    const here = on[k]!;
+    for (let j = k - 1; j >= 0; j--) {
+      const before = on[j]!;
+      const dt = track.t[here]! - track.t[before]!;
+      if (dt > 60 && k - j > 1) break;
+      const ahead = s[here]! - s[before]!;
+      const possible =
+        (ahead > -6 && ahead < 1.8 * typical * dt + 8 && Math.abs(across[here]! - across[before]!) < 6 + 0.6 * dt) || dt > 45;
+      if (possible && longest[j]! + 1 > longest[k]!) {
+        longest[k] = longest[j]! + 1;
+        from[k] = j;
+      }
+    }
+    if (longest[k]! >= longest[end]!) end = k;
+  }
+  const chain: number[] = [];
+  for (let k = end; k >= 0; k = from[k]!) chain.push(on[k]!);
+  return chain.reverse();
 }
 
 /**
@@ -207,7 +284,7 @@ function linearise(
   s: Float64Array,
   extra: Float64Array,
   local: Float64Array,
-  loose: Float64Array,
+  restless: Float64Array,
 ): Moments {
   const n = t.length;
   const m: Moments = {
@@ -219,7 +296,7 @@ function linearise(
     step: new Float64Array(n),
     extra,
     local,
-    loose,
+    restless,
   };
   const at = new Float64Array(4);
   for (let i = 0; i < n; i++) {
@@ -246,12 +323,7 @@ function localTrouble(track: Track, route: Route, t: Float64Array, fix: Int32Arr
   const n = t.length;
   const at = new Float64Array(4);
   const across = new Float64Array(n).fill(NaN);
-  for (let i = 0; i < n; i++) {
-    if (fix[i]! < 0) continue;
-    route.sample(s[i]!, at);
-    const k = fix[i]!;
-    across[i] = ((track.y[k]! - at[1]!) * at[2]! - (track.x[k]! - at[0]!) * at[3]!) ** 2;
-  }
+  for (let i = 0; i < n; i++) if (fix[i]! >= 0) across[i] = offset(track, route, fix[i]!, s[i]!, at) ** 2;
   const spread = new Float64Array(n);
   let a = 0;
   let b = 0;

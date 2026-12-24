@@ -4,7 +4,7 @@ import { byDistance, findLoop } from './laps';
 import { match, type Match } from './match';
 import { Plane } from './plane';
 import { Route } from './route';
-import { readSession, type Session } from './session';
+import { OVERRUN, readSession, type Session } from './session';
 import { RaceError, type Recording, type Track } from './types';
 import { type Gap, gapBetween, rangeOf, type Range } from './verdict';
 
@@ -167,15 +167,14 @@ function reach(m: Match): [number, number] {
 
 /** A lap line that fits in as many full laps as the recording holds. */
 function lapLine([low, high]: [number, number], lap: number): number {
-  const laps = Math.max(1, Math.floor((high - low + 20) / lap));
+  const laps = Math.max(1, Math.floor((high - low + OVERRUN) / lap));
   return low + (high - low - laps * lap) / 2;
 }
 
 /** Where each full lap begins. A few metres short at either end still counts. */
 function lapOrigins([low, high]: [number, number], start: number, lap: number): number[] {
-  const slack = 15;
   const out: number[] = [];
-  for (let k = Math.ceil((low - slack - start) / lap); start + (k + 1) * lap <= high + slack; k++) out.push(start + k * lap);
+  for (let k = Math.ceil((low - OVERRUN + 2 - start) / lap); start + (k + 1) * lap <= high + OVERRUN - 2; k++) out.push(start + k * lap);
   return out;
 }
 

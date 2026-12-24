@@ -20,8 +20,8 @@ export interface Moments {
   extra: Float64Array;
   /** How much worse than usual the signal is here, 1 or more. */
   local: Float64Array;
-  /** How much more freely speed may change here, 1 or more. */
-  loose: Float64Array;
+  /** The least freedom speed is given here, in the same units as `wander`. */
+  restless: Float64Array;
 }
 
 export interface Start {
@@ -70,7 +70,7 @@ export class Smoother {
   }
 
   #filter(model: ErrorModel, wander: number, start: Start, refuse: number): void {
-    const { t, zx, zy, dx, dy, step, extra, local, loose } = this.moments;
+    const { t, zx, zy, dx, dy, step, extra, local, restless } = this.moments;
     const slow2 = model.slow ** 2;
     const fast2 = model.fast ** 2;
     const lane2 = model.lane ** 2;
@@ -104,7 +104,7 @@ export class Smoother {
         m[5]! *= fb;
         m[6]! *= fb;
         carry(P, dt, fl, fa, fb);
-        const q = wander * loose[i]!;
+        const q = Math.max(wander, restless[i]!);
         P[0]! += (q * dt * dt * dt) / 3;
         P[1]! += (q * dt * dt) / 2;
         P[7]! += (q * dt * dt) / 2;

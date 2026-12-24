@@ -32,6 +32,9 @@ export interface Walk {
   t: Float64Array;
   x: Float64Array;
   y: Float64Array;
+  /** When recording starts and stops. The athlete was moving before and carries on after. */
+  on: number;
+  off: number;
   /** True distance along the road's middle, within one lap. */
   place: Float64Array;
 }
@@ -124,6 +127,7 @@ export function record(walk: Walk, receiver: Receiver, buildings: readonly Build
       vy += ((follow * follow) / (2 * dt)) * missY;
     }
 
+    if (t < walk.on || t > walk.off) continue;
     if (quietLeft > 0) {
       quietLeft -= dt;
       continue;

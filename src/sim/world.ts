@@ -34,6 +34,8 @@ export type Force = Partial<Receiver> & {
 };
 
 const DT = 0.25;
+/** Metres the athlete covers unrecorded at each end, so every line near the ends has a true time. */
+const UNSEEN = 50;
 /** Somewhere to put it. Nothing here is a real route. */
 const ORIGIN = { lat: 6.6018, lon: 3.3515 };
 
@@ -147,11 +149,14 @@ export function simulate(seed: string, exam: boolean, force: Force = {}): Simula
         const rx = walk.x[i]! - p.x;
         const ry = walk.y[i]! - p.y;
         const past = rx * line[2]! + ry * line[3]!;
-        if (before < 0 && past >= 0 && Math.abs(ry * line[2]! - rx * line[3]!) < 40) {
-          const t = walk.t[i]! - (DT * past) / (past - before);
+        const crossed = before < 0 && past >= 0;
+        const step = past - before;
+        before = past;
+        if (crossed && Math.abs(ry * line[2]! - rx * line[3]!) < 40) {
+          const t = walk.t[i]! - (DT * past) / step;
+          if (Math.abs(t - about) > 40) continue;
           if (best === null || Math.abs(t - about) < Math.abs(best - about)) best = t;
         }
-        before = past;
       }
       return best;
     },
@@ -183,9 +188,10 @@ function eased(u: number): number {
 function move(ground: Ground, start: number, race: number, times: readonly number[], leadIn: number, style: Style, rng: Rng): Walk {
   const { route } = ground;
   const normal = normals(rng);
-  const from = start - leadIn;
+  const from = start - leadIn - UNSEEN;
   const last = start + race * times.length;
-  const to = last + (route.closed ? between(rng, 6, 60) : between(rng, 6, 30));
+  const off = last + (route.closed ? between(rng, 6, 60) : between(rng, 6, 30));
+  const to = off + UNSEEN;
 
   // Pace against distance: hills everyone feels, and a wander of the athlete's own.
   const step = 1;
@@ -205,7 +211,8 @@ function move(ground: Ground, start: number, race: number, times: readonly numbe
     const pauses = 1 + Math.floor(rng() * 2);
     for (let p = 0; p < pauses; p++) {
       const where = Math.floor(between(rng, 0.05, 0.95) * n);
-      const wait = between(rng, 5, 50);
+      // A long stop would force a sprint to keep the target time, so stops suit the distance.
+      const wait = between(rng, 5, Math.max(8, Math.min(50, (0.1 * race) / style.pace)));
       for (let i = where; i < n; i++) clock[i]! += wait;
     }
   }
@@ -224,13 +231,15 @@ function move(ground: Ground, start: number, race: number, times: readonly numbe
   }
 
   const count = Math.floor(clock[n - 1]! / DT);
+  const offset = 1000 + rng();
   const walk: Walk = {
+    on: offset + read(start - leadIn),
+    off: offset + read(off),
     t: new Float64Array(count),
     x: new Float64Array(count),
     y: new Float64Array(count),
     place: new Float64Array(count),
   };
-  const offset = 1000 + rng();
   let lane = normal() * style.lane;
   let i = 0;
   let lastS = from;

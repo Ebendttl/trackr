@@ -36,8 +36,14 @@ export function findLoop(track: Track): Loop | null {
 
   // Prefer a lap from the middle, away from the shuffling at start and stop.
   const laps = total / length;
-  const start = Math.max(0, Math.round(((laps - 1) / 2) * (length / STEP)));
-  const end = nextPass(path, start, length);
+  const middle = Math.max(0, Math.round(((laps - 1) / 2) * (length / STEP)));
+  let start = middle;
+  let end: number | null = null;
+  // If the signal was poor there, try a little to either side.
+  for (let k = 0; end === null && k < 12; k++) {
+    start = Math.max(0, middle + Math.round(((k % 2 ? k : -k) * length) / STEP / 24));
+    end = start < path.length ? nextPass(path, start, length) : null;
+  }
   if (end === null) return null;
   const lap = path.slice(start, start + end);
   // Drift leaves the two ends apart. Spread that over the whole lap.
@@ -48,18 +54,22 @@ export function findLoop(track: Track): Loop | null {
 }
 
 /**
- * The shortest lap that most gates agree with. A gate can miss a lap when the
- * signal strays or drops out, and then it measures two, so whole multiples
- * count as agreeing, as long as enough gates saw a single lap.
+ * The lap that most gates agree with. A gate can miss a lap when the signal
+ * strays or drops out, and then it measures two, so whole multiples count as
+ * agreeing, as long as enough gates saw a single lap.
  */
 function lapThatExplains(intervals: readonly number[], needed: number): number | null {
-  for (const guess of [...intervals].sort((a, b) => a - b)) {
-    const near = (v: number, laps: number) => Math.abs(v - laps * guess) < laps * Math.max(30, 0.1 * guess);
+  let best = 0;
+  let lap: number | null = null;
+  for (let guess = Math.min(...intervals); guess <= Math.max(...intervals); guess += STEP) {
+    const near = (v: number, laps: number) => Math.abs(v - laps * guess) < laps * Math.max(30, 0.12 * guess);
     const single = intervals.filter((v) => near(v, 1));
     const several = intervals.filter((v) => !near(v, 1) && (near(v, 2) || near(v, 3)));
-    if (single.length >= needed * 0.5 && single.length + several.length >= needed) return median(single);
+    if (single.length < needed * 0.5 || single.length + several.length < needed) continue;
+    const score = 2 * single.length + several.length;
+    if (score > best) [best, lap] = [score, median(single)];
   }
-  return null;
+  return lap;
 }
 
 /** Steps until the path next comes by the same place the same way, or null. Given a lap length, only looks near it. */

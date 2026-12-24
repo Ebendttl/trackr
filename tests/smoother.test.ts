@@ -26,7 +26,7 @@ function madeByTheModel(seed: string): { moments: Moments; truth: Float64Array }
   const m: Moments = {
     t: Float64Array.from({ length: SECONDS }, (_, i) => i),
     zx: of(), zy: of(), dx: of(), dy: of(), step: of(), extra: of(),
-    local: of().fill(1), loose: of().fill(1),
+    local: of().fill(1), restless: of(),
   };
   let v = 3;
   const fade = (dt: number, over: number) => Math.exp(-dt / over);
