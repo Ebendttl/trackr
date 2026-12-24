@@ -213,3 +213,53 @@ Weak spots, all inside the rule:
 
 This shows the method works on the simulator's errors. Whether real watches and
 phones err the same way is still untested, because there are no real recordings yet.
+
+## 2026-12-24, entry 6: the pass rule for exam 3, before any tuning
+
+Exam 2 passed, but three things were not good enough to launch, and the page will now
+say a new kind of sentence ("Sunday wins 16 of 20"), which has never been tested.
+
+### What will be changed after this entry
+
+1. **Signal at the line.** Of exam 2's 19 wrong names, 16 came from recordings with jumps
+   or dropouts, and many were confident: one said 5.6 to 12.5 s when the truth was 0.2 s.
+   The engine will look at the signal around each line. Where it is poor it will widen
+   the range, or decline to name a winner and say why.
+2. **More certainty for small gaps.** Of 151 winners named by a stated gap under 2 s in
+   exam 2, 24 were wrong or were really equal runs (16%).
+3. **Cycling** ranges were too narrow (87.5%).
+4. **Moved lines** held 85.1%, and the race didn't say it was less sure there.
+
+### Pass rule for exam 3
+
+Lines 1 to 7 of entry 1 stand as they are. These are added.
+
+| # | Measure | Must be |
+|---|---|---|
+| 8 | Winners named by a stated gap under 2 s that are wrong, or were equal runs | at most 8% |
+| 9 | 90% ranges, cycling | 87% to 95% |
+| 10 | 90% ranges, races with a moved line | 85% to 97% |
+| 11 | Stated odds against what happened, in each of six bands | within 7 points |
+
+And one stop line, which is not a pass or a fail: if more than **55%** of real gaps are
+called too close, work stops and the owner is told before anything else is built.
+
+Why these numbers:
+
+- **8:** half of what exam 2 scored. It uses the gap Trackr *states*, because that is all
+  a person can see. Equal runs count against it. If fewer than 40 such winners are named,
+  the line is reported as untested, so it can't be passed by never naming one.
+- **9:** the same floor as everyone else. The top is a point higher because there are
+  fewer rides.
+- **10:** there will be only about 150 such pairs, so the figure is good to about 6 points.
+- **11:** the bands are 50 to 60%, 60 to 70%, 70 to 80%, 80 to 90%, 90 to 99%, and 99% or
+  more, by the odds given to the likelier run. In each, the average odds stated are
+  compared with how often that run really was faster. Equal runs are left out, because
+  neither was faster. A band holds a few hundred pairs, which come in groups from the same
+  race, so it wobbles by about 3 points on its own.
+
+### The exam
+
+3,000 races on seeds beginning `exam-3`, run once on the commit that freezes the engine,
+with two route shapes the engine has never been run on. Exams 1 and 2 are spent. They may
+be looked at, but tuning uses seeds that begin `practice`.
