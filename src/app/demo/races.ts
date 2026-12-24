@@ -1,5 +1,6 @@
 import type { Recording } from '../../engine/types';
 import type { RaceOptions } from '../../engine/race';
+import { DRAWS } from '../view';
 import { type Force, simulate } from '../../sim/world';
 
 /**
@@ -41,6 +42,6 @@ export function demoRecordings(demo: Demo): { recordings: Recording[]; options: 
   const world = simulate(demo.seed, false, demo.force);
   return {
     recordings: world.recordings.map((r, i) => ({ ...r, name: demo.names?.[i] ?? r.name })),
-    options: { startAt: world.startAt, finishAt: world.finishAt },
+    options: { draws: DRAWS, startAt: world.startAt, finishAt: world.finishAt },
   };
 }

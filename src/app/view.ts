@@ -1,8 +1,12 @@
 import { type Caution, cautionsFor, type Race } from '../engine/race';
 import { type Gap, gapBetween, type Range, rangeOf } from '../engine/verdict';
 
+/** Ways of reading the GPS that each race works out. The exams were run with the same number. */
+export const DRAWS = 500;
 /** Metres between the lines that are worked out in advance. Any line between two is read off them. */
 const LINE_EVERY = 10;
+/** Long routes get wider spacing, so that a marathon still fits in a phone's memory. */
+const MOST_LINES = 420;
 
 /**
  * A finished race as plain data, so a worker can hand it to the page. It holds
@@ -17,6 +21,8 @@ export interface RaceView {
   lines: number;
   /** The raced stretch of road as x, y, direction x, direction y, once per line. */
   road: Float32Array;
+  /** Where each recording began and ended, as x then y. Sharing hides the road near these. */
+  ends: number[];
   moved: { start: number; finish: number };
   runs: RunView[];
   leftOut: { name: string; why: string }[];
@@ -34,7 +40,7 @@ export interface RunView {
 }
 
 export function viewOf(race: Race, simulated: boolean): RaceView {
-  const lines = Math.ceil(race.length / LINE_EVERY) + 1;
+  const lines = Math.min(MOST_LINES, Math.ceil(race.length / LINE_EVERY) + 1);
   const at = (i: number) => (race.length * i) / (lines - 1);
   const road = new Float32Array(lines * 4);
   const here = new Float64Array(4);
@@ -59,7 +65,8 @@ export function viewOf(race: Race, simulated: boolean): RaceView {
     }
     return { id: a.id, name: a.name, times, middle, misled };
   });
-  return { simulated, length: race.length, closed: race.route.closed, draws, lines, road, moved: race.moved, runs, leftOut: race.leftOut };
+  const ends = [...new Set(race.attempts.map((a) => a.session.track))].flatMap(({ x, y }) => [x[0]!, y[0]!, x.at(-1)!, y.at(-1)!]).map(Math.round);
+  return { simulated, ends, length: race.length, closed: race.route.closed, draws, lines, road, moved: race.moved, runs, leftOut: race.leftOut };
 }
 
 /** Which two stored lines a distance falls between, and how far along. */
