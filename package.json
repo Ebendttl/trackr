@@ -13,12 +13,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && tsx scripts/finish-build.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "evaluate": "tsx scripts/evaluate.ts",
     "check-real": "tsx scripts/check-real.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx scripts/prepare-demo.ts",
+    "samples": "tsx scripts/make-samples.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -34,6 +37,7 @@
   "dependencies": {
     "@fontsource-variable/big-shoulders": "^5.3.1",
     "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
