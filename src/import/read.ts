@@ -11,6 +11,9 @@ export const LARGEST_FILE = 40 * 1024 * 1024;
 const MOST_FIXES = 200_000;
 const FEWEST_FIXES = 30;
 
+/** What the simulator writes as a GPX file's creator, so a made-up run is never taken for a real one. */
+export const SIMULATOR = 'Trackr simulator';
+
 /** Reads the track from a GPX, TCX or FIT file, going by what is inside it and not by its name. */
 export function readFile(name: string, bytes: Uint8Array): Recording {
   if (bytes.length > LARGEST_FILE) throw new FileError(`${name} is too large. The limit is 40 MB.`);
@@ -22,7 +25,8 @@ export function readXmlFile(name: string, text: string): Recording {
   const start = text.slice(0, 4000).toLowerCase();
   const kind = /<([a-z0-9]+:)?gpx[\s>]/.test(start) ? 'gpx' : /<([a-z0-9]+:)?trainingcenterdatabase[\s>]/.test(start) ? 'tcx' : null;
   if (!kind) throw new FileError(`${name} isn't a GPX, TCX or FIT file.`);
-  return check(name, kind === 'gpx' ? gpx(text) : tcx(text));
+  const recording = check(name, kind === 'gpx' ? gpx(text) : tcx(text));
+  return start.includes(`creator="${SIMULATOR.toLowerCase()}"`) ? { ...recording, simulated: true } : recording;
 }
 
 function check(name: string, { fixes, points }: Found): Recording {

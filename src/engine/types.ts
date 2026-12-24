@@ -10,6 +10,8 @@ export interface Recording {
   id: string;
   name: string;
   fixes: Fix[];
+  /** True when the file says it was made by Trackr's own simulator. */
+  simulated?: boolean;
 }
 
 export interface Point {
