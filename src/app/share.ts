@@ -58,11 +58,11 @@ export async function drawCard(canvas: HTMLCanvasElement, scene: Scene, { route 
   const pieces = route === 'none' ? [] : roadToShow(scene.view, route !== 'whole');
   const room = pieces.length ? WIDE - 52 - 150 : WIDE - 52;
   /** Writes the verdict from here down, or only measures it. Says where it ends. */
-  const write = (from: number, ink: boolean) => {
+  const write = (from: number, show: boolean) => {
     g.font = `800 36px ${HEAD}`;
-    const y = wrap(g, words.headline, 26, from, room, 37, ink);
+    const y = wrap(g, words.headline, 26, from, room, 37, show);
     g.font = `500 17px ${TEXT}`;
-    return wrap(g, [words.range, words.odds, words.needed].filter(Boolean).join(' '), 26, y - 8, room, 23, ink);
+    return wrap(g, [words.range, words.odds, words.needed].filter(Boolean).join(' '), 26, y - 8, room, 23, show);
   };
   at(0, 0);
   const top = 58;
@@ -147,16 +147,16 @@ function drawRoute(g: CanvasRenderingContext2D, pieces: readonly [number, number
 }
 
 /** Writes text over as many lines as it needs, and says where the next would go. */
-function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, room: number, step: number, ink: boolean): number {
+function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, room: number, step: number, show: boolean): number {
   let line = '';
   for (const word of text.split(' ')) {
     const longer = line ? `${line} ${word}` : word;
     if (g.measureText(longer).width > room && line) {
-      if (ink) g.fillText(line, x, y);
+      if (show) g.fillText(line, x, y);
       y += step;
       line = word;
     } else line = longer;
   }
-  if (ink) g.fillText(line, x, y);
+  if (show) g.fillText(line, x, y);
   return y + step;
 }
