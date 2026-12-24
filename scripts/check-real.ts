@@ -62,7 +62,8 @@ for (const file of readdirSync(folder).filter((f) => /\.(gpx|tcx)$/i.test(f))) {
     console.log(`${file}: ${error instanceof Error ? error.message : error}`);
   }
 }
-console.log(`\n${held} of ${pairs} gaps agree with the stopwatch, allowing for reaction time. About 90% should.`);
+console.log(`\n${held} of ${pairs} gaps agree with the stopwatch, allowing for reaction time.`);
+console.log('About 90% should over many sessions. Neighbouring gaps share a lap, so one badly recorded lap can spoil two, and a single session proves little.');
 
 function seconds(text: string): number | null {
   const m = /^\s*(?:(\d+):)?(\d+(?:\.\d+)?)\s*$/.exec(text);

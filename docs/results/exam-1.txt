@@ -1,0 +1,53 @@
+PASS RULE
+pass  90% ranges, separate recordings    90.0% of 2319   (needs 87% to 94%)
+pass  90% ranges, laps                   90.7% of 4171   (needs 87% to 94%)
+pass  90% ranges, worst condition        87.4% to 92.6%   (needs 82% to 97% in each)
+pass  Equal runs given a winner          2.9% of 2104, up to 3.7%   (needs at most 4%, up to 5%)
+pass  Named winners that are wrong       0.3% of 2617   (needs at most 2%)
+pass  Gaps of 10 s or more named right   99.2% of 1138   (needs at least 85%)
+FAIL  Races refused or miscounted        4.3% of 2100   (needs at most 3%)
+
+WRONG WINNERS                Trackr names  of those wrong | wrong over all pairs: Trackr   simple method
+true gap under 1 s             5.6%          8.9%         |                         0.5%    30.3%   n=803
+1 to 2 s                      22.9%          0.0%         |                         0.0%    19.1%   n=690
+2 to 4 s                      56.5%          0.6%         |                         0.3%    11.4%   n=914
+4 to 10 s                     91.2%          0.3%         |                         0.2%     3.6%   n=843
+10 s or more                  99.4%          0.0%         |                         0.0%     0.6%   n=1136
+all real gaps                 59.7%          0.3%         |                         0.2%    11.8%   n=4386
+equal runs: Trackr names a winner   2.9%, simple method  78.3%
+
+EACH CONDITION               90% range holds   half-width   equal given a winner
+attempts: three or more       90.3%        1.9 s     3.0%   n=6110
+attempts: two                 92.4%        2.3 s     1.5%   n=380
+jumps or gaps: no             91.5%        1.8 s     3.2%   n=2349
+jumps or gaps: yes            89.8%        2.0 s     2.7%   n=4141
+pauses: no                    90.5%        1.9 s     2.6%   n=4805
+pauses: yes                   90.3%        2.0 s     3.7%   n=1685
+receiver: phone               88.6%        2.3 s     2.1%   n=1978
+receiver: watch               91.2%        1.8 s     3.2%   n=4512
+sampling: every second        90.4%        1.9 s     3.5%   n=2771
+sampling: sparse              90.4%        2.0 s     2.4%   n=3719
+setting: city                 89.6%        2.1 s     4.8%   n=2188
+setting: open                 90.9%        1.9 s     1.9%   n=4302
+shape: block                  90.7%        2.0 s     3.1%   n=1463
+shape: figure of eight        89.5%        1.8 s     4.3%   n=1025
+shape: park                   90.2%        1.9 s     2.5%   n=1593
+shape: straight               88.8%        2.5 s     0.5%   n=526
+shape: streets                92.6%        2.3 s     1.6%   n=418
+shape: there and back         92.4%        2.5 s     3.4%   n=432
+shape: track                  90.5%        1.4 s     3.6%   n=1033
+sport: ride                   87.4%        0.9 s     5.4%   n=1175
+sport: run                    91.1%        2.2 s     2.4%   n=5315
+separate: error is 1.02 times what the range implies (1 is ideal)
+laps: error is 1.11 times what the range implies (1 is ideal)
+90% ranges at a random line partway:  90.3% of 2006
+refused 10: These recordings share too little of the same route to race.
+refused 53: no true crossing near the line
+refused 6: found 5 of 6 attempts
+refused 5: That line is not on the route.
+refused 2: Only one attempt was found. A race needs at least two.
+refused 2: found 6 of 7 attempts
+refused 3: found 4 of 5 attempts
+refused 1: found 4 of 6 attempts
+refused 8: found 3 of 4 attempts
+time per race: middle 494 ms, slowest 2576 ms

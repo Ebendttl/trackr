@@ -128,3 +128,24 @@ were given a winner, 0.6% of named winners were wrong, 1.7% were refused.
 `npx tsx scripts/evaluate.ts exam-1 2100 500`, run once on the commit that adds
 this entry. It adds four things tuning never saw: three route shapes (there and
 back, nearly straight, figure of eight), a noisier phone, and cycling.
+
+## 2026-12-24, entry 3: exam 1 failed, on one line of seven
+
+Run once, on commit `4d9d51f`. The full output is in
+[results/exam-1.txt](results/exam-1.txt).
+
+| # | Measure | Needed | Result | |
+|---|---|---|---|---|
+| 1 | 90% ranges, separate recordings | 87% to 94% | 90.0% | pass |
+| 2 | 90% ranges, laps | 87% to 94% | 90.7% | pass |
+| 3 | 90% ranges, each condition | 82% to 97% | 87.4% to 92.6% | pass |
+| 4 | Equal pairs given a winner | at most 4%, up to 5% | 2.9%, up to 3.7% | pass |
+| 5 | Named winners that are wrong | at most 2% | 0.3% | pass |
+| 6 | Gaps of 10 s or more named right | at least 85% | 99.2% | pass |
+| 7 | Races refused or miscounted | at most 3% | **4.3%** | **fail** |
+
+The limit stays at 3%. 90 of 2,100 races were lost: 53 had no true crossing near the
+line, 17 were split into the wrong number of laps, and 20 were refused for other
+reasons. The cause has to be found and fixed in the method.
+
+Exam 1 is now spent. It may be used to find faults, and the next exam uses new seeds.
