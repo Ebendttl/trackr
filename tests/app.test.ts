@@ -61,6 +61,9 @@ describe.each(names)('demo race "%s"', (name) => {
         const { likelier, wins } = inTwenty(c.verdict);
         expect(words.odds).toMatch(new RegExp(`, ${c[likelier].name} (wins|is ahead in) ${wins}\\.`));
         expect(wins).toBeLessThan(20);
+        // The gap asked for is always more than the gap there was, even once rounded.
+        const [asked, was] = [...words.needed!.matchAll(/[\d.]+\d|\d/g)].map(Number);
+        expect(asked!).toBeGreaterThan(was!);
       }
       expect(words.headline.includes('beat')).toBe(winner !== null && c.finish);
     }

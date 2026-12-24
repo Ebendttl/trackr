@@ -1,7 +1,8 @@
 import { median } from './clean';
 import type { Point, Track } from './types';
 
-const STEP = 5;
+/** Metres between the points of a path. */
+export const STEP = 5;
 const SHORTEST_LAP = 150;
 const GATE = 28;
 

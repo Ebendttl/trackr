@@ -19,6 +19,8 @@ export interface Gap {
   /** Chance that the first attempt was the faster one. */
   firstFaster: number;
   winner: 'first' | 'second' | null;
+  /** The measured gap, in seconds, at which a winner would be named with GPS as good as this. */
+  needed: number;
 }
 
 export function quantile(sorted: Float64Array, q: number): number {
@@ -41,7 +43,20 @@ export function gapBetween(first: Float64Array, second: Float64Array, careful = 
   const firstFaster = ahead / gap.length;
   const seconds = rangeOf(gap);
   const bar = careful || Math.abs(seconds.mid) < SMALL ? SURER : SURE;
-  return { seconds, firstFaster, winner: firstFaster >= bar ? 'first' : 1 - firstFaster >= bar ? 'second' : null };
+  return { seconds, firstFaster, needed: gapNeeded(gap, seconds.mid, careful), winner: firstFaster >= bar ? 'first' : 1 - firstFaster >= bar ? 'second' : null };
+}
+
+/**
+ * How far apart two attempts would have to measure for a winner to be named,
+ * whichever of them led. The doubt is what these recordings gave, and only the
+ * gap changes: the draws slide along until the rule above would name someone.
+ */
+function gapNeeded(gap: Float64Array, mid: number, careful: boolean): number {
+  const sorted = gap.slice().sort();
+  const room = (bar: number) => Math.max(mid - quantile(sorted, 1 - bar), quantile(sorted, bar) - mid);
+  const strict = room(SURER);
+  // From two seconds up the lighter rule applies, so a wide gap may need less than the strict one asks.
+  return careful || strict < SMALL ? strict : Math.max(SMALL, room(SURE));
 }
 
 /**

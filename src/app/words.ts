@@ -17,6 +17,8 @@ export interface Words {
   odds: string;
   /** Said when the picture and the verdict could seem to disagree. */
   colours: string | null;
+  /** When it is too close: how far apart they would have had to be. */
+  needed: string | null;
   cautions: string[];
 }
 
@@ -31,6 +33,13 @@ export function shortWords({ verdict, finish }: Pick<Comparison, 'verdict' | 'fi
   const won = verdict.winner === 'first';
   const how = finish ? (won ? 'won' : 'lost') : won ? 'ahead' : 'behind';
   return `${how} by ${Math.abs(verdict.seconds.mid).toFixed(1)} s`;
+}
+
+/** The gap a winner would need, rounded up so that it is never too little: to a tenth below a second, then to a half. */
+export function roughly(needed: number): string {
+  const step = needed <= 1 ? 10 : 2;
+  const up = Math.ceil(needed * step - 1e-6) / step;
+  return up === 1 ? 'about 1 second' : `about ${up} seconds`;
 }
 
 /** Turns a comparison into sentences. The only place a verdict is put into words. */
@@ -57,6 +66,7 @@ export function wordsFor(c: Comparison): Words {
       range: `Most likely between ${ends[0].toFixed(1)} and ${ends[1].toFixed(1)} seconds.`,
       odds: `Of 20 ways the GPS could be read, ${winner} ${c.finish ? 'wins' : 'is ahead in'} all ${wins}.`,
       colours: mix > VISIBLE_MIX ? 'The colours touch at their edges, where the least likely times are. That isn’t enough to change the winner.' : null,
+      needed: null,
       cautions,
     };
   }
@@ -69,6 +79,7 @@ export function wordsFor(c: Comparison): Words {
     range: `${first.name} was most likely between ${span} than ${second.name}.`,
     odds: `Of 20 ways the GPS could be read, ${ahead} ${c.finish ? 'wins' : 'is ahead in'} ${wins}. That isn’t sure enough to ${c.finish ? 'name a winner' : 'say who led'}.`,
     colours: mix < LITTLE_MIX ? 'The colours barely mix, but we only name a winner when we’re at least 99% sure.' : null,
+    needed: `Here Trackr would name a winner from a gap of ${roughly(verdict.needed)}. It measured ${size(mid)}.`,
     cautions,
   };
 }

@@ -349,3 +349,16 @@ way to be careful, and equal runs are where that costs it most.
 - Lap ranges are a little wider than they need to be (93.3% held, close to the upper
   limit), so some laps are called too close that needn't be.
 - Races on a simulator say how the engine does against the simulator's idea of GPS error.
+
+## 2026-12-24, entry 9: saying how big a gap would have been enough
+
+"Too close to call" now comes with the gap at which a winner would have been named. This is
+the naming rule from entry 7 turned round, and changes no verdict: the possible gaps for that
+pair at that line are slid along until the rule names someone, either way. Tests check that a
+winner is named just above that gap and not just below it.
+
+It is a **measured** gap. Two runs whose true gap is exactly that size would be named about
+half the time, because the measurement itself is off by a second or so either way.
+
+Files from many places are now sorted into routes before a race is set up. That uses the same
+matching as before and changes nothing about a race once its recordings are chosen.

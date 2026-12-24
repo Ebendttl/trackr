@@ -178,14 +178,14 @@ function shareARoute(tracks: readonly Track[]): { first: Route; members: Track[]
   };
 }
 
-function longestSilence(track: Track): number {
+export function longestSilence(track: Track): number {
   let longest = 0;
   for (let i = 1; i < track.t.length; i++) longest = Math.max(longest, track.t[i]! - track.t[i - 1]!);
   return longest;
 }
 
 /** Whether a track goes the same way along most of a route, without straying. */
-function follows(m: Match, route: Route): boolean {
+export function follows(m: Match, route: Route): boolean {
   const [low, high] = reach(m);
   return m.onRoute > 0.6 && m.offset < 25 && high - low > 0.6 * route.length;
 }
