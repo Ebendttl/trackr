@@ -9,6 +9,8 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "vitest run",
+    "evaluate": "tsx scripts/evaluate.ts",
+    "check-real": "tsx scripts/check-real.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
