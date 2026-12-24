@@ -21,9 +21,11 @@
     "typecheck": "tsc --noEmit",
     "demo": "tsx scripts/prepare-demo.ts",
     "samples": "tsx scripts/make-samples.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "pictures": "tsx scripts/make-pictures.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

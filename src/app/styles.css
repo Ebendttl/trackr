@@ -148,6 +148,22 @@ a {
   font-size: 19px;
   font-weight: 600;
 }
+.huge {
+  max-width: 11em;
+  font: 900 clamp(50px, 14vw, 128px)/0.98 var(--head);
+  text-wrap: balance;
+  /* On a quick connection the race is here first, so this never flashes past. */
+  animation: arrive 0s 0.35s backwards;
+}
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
+.holding {
+  min-height: 326px;
+  align-content: start;
+}
 
 .stage {
   position: relative;
@@ -703,6 +719,10 @@ ul.route {
   }
   .rivals li button {
     min-height: 34px;
+  }
+  .huge {
+    max-width: 13em;
+    font-size: clamp(56px, min(8.4vw, 17vh), 150px);
   }
   /* The heading stands to the left of what it introduces. */
   .reading,

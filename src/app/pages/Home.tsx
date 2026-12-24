@@ -67,18 +67,33 @@ export function Home() {
             {!own && switcher}
           </RacePage>
         ) : (
-          <div className="stage waiting" role="status">
-            {problem ? (
-              <>
-                <p>{problem}</p>
-                <a className="button" href={own ? '/runs/' : '/'}>
-                  {own ? 'Back to your runs' : 'Try again'}
-                </a>
-              </>
-            ) : (
-              own && <p>Working out the race. Long ones can take a while.</p>
-            )}
-          </div>
+          <>
+            <div className="stage waiting" role="status">
+              {problem ? (
+                <>
+                  <p>{problem}</p>
+                  <a className="button" href={own ? '/runs/' : '/'}>
+                    {own ? 'Back to your runs' : 'Try again'}
+                  </a>
+                </>
+              ) : own ? (
+                <>
+                  <p className="huge">Working out your race</p>
+                  <p>A marathon can take half a minute on a phone.</p>
+                </>
+              ) : (
+                <p className="huge">Did you really go faster, or was it GPS error?</p>
+              )}
+            </div>
+            {/* Holds the verdict's place, so nothing jumps when the race arrives. */}
+            <div className="panel holding">
+              <noscript>
+                <p>
+                  This browser has scripts turned off, and the race needs them. <a href="/method/">How it works</a> doesn’t.
+                </p>
+              </noscript>
+            </div>
+          </>
         )}
         <section id="own" className="own">
           <h2>{own ? 'Add more runs' : 'Race your own runs'}</h2>
