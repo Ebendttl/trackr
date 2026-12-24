@@ -3,3 +3,18 @@ dist/
 .cache/
 .vercel
 .env*
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Raw recordings never belong here
+*.gpx
+*.tcx
+*.fit
+*.GPX
+*.TCX
+*.FIT
+/trackr-data/
+
+# Evaluation output is regenerated
+/out/

@@ -1,0 +1,20 @@
+{
+  "name": "trackr",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A photo finish for GPS: did you really go faster, or was it GPS error?",
+  "author": "Ebenezer Akinseinde",
+  "contributors": ["Fakolujo Micheal Ayomide (co-author of the original Trackr)"],
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
