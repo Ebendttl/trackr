@@ -35,7 +35,7 @@ export async function searchLocations(query: string): Promise<NominatimResult[]>
   try {
     const response = await fetch(`${NOMINATIM_BASE}/search?${params}`, {
       headers: {
-        'User-Agent': 'TrackR-APEX-WorkoutTracker/1.0 (https://trackr-dun.vercel.app)',
+        'User-Agent': 'TrackR-APEX-WorkoutTracker/1.0 (https://trackrie.vercel.app)',
         'Accept-Language': 'en',
       },
     });

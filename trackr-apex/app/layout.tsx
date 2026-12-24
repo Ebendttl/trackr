@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: 'TrackR APEX',
     description: 'Elite GIS Workout Analytics Platform',
     type: 'website',
-    url: 'https://trackr-dun.vercel.app',
+    url: 'https://trackrie.vercel.app',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },
   twitter: {

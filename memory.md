@@ -10,7 +10,7 @@
 
 | Platform | URL | Status |
 |---|---|---|
-| **Vercel (Primary)** | `trackr-dun.vercel.app` | ✅ Live & Active |
+| **Vercel (Primary)** | `trackrie.vercel.app` | ✅ Live & Active |
 
 - **Auto-deploy**: Every push to `master` on GitHub → Vercel auto-builds & deploys.
 - **Vercel Config**: Root-level Vercel integration built for `trackr-apex/` via `vercel.json` config.

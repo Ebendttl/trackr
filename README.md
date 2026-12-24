@@ -2,7 +2,7 @@
 
 A world-class, privacy-first physical telemetry console engineered using **Next.js 16 (App Router)**, **TypeScript**, **Zustand**, and **Leaflet.js**. Re-imagined as an offline-first high-performance dashboard, TrackR APEX serves as an alternative to proprietary, surveillance-driven exercise suites.
 
-> **Live Production Console**: [trackr-dun.vercel.app](https://trackr-dun.vercel.app)
+> **Live Production Console**: [trackrie.vercel.app](https://trackrie.vercel.app)
 > Fully integrated with **Vercel** with secure headers, CD builds, and Turbopack.
 
 ---
