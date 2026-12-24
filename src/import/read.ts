@@ -1,4 +1,5 @@
 import type { Fix, Recording } from '../engine/types';
+import { isFit, readFit } from './fit';
 import { attribute, tags } from './xml';
 
 /** Why a file can't be used, in words its owner can act on. */
@@ -10,13 +11,22 @@ export const LARGEST_FILE = 40 * 1024 * 1024;
 const MOST_FIXES = 200_000;
 const FEWEST_FIXES = 30;
 
-/** Reads the track from a GPX or TCX file. */
+/** Reads the track from a GPX, TCX or FIT file, going by what is inside it and not by its name. */
+export function readFile(name: string, bytes: Uint8Array): Recording {
+  if (bytes.length > LARGEST_FILE) throw new FileError(`${name} is too large. The limit is 40 MB.`);
+  if (isFit(bytes)) return check(name, readFit(bytes));
+  return readXmlFile(name, new TextDecoder().decode(bytes));
+}
+
 export function readXmlFile(name: string, text: string): Recording {
-  if (text.length > LARGEST_FILE) throw new FileError(`${name} is too large. The limit is 40 MB.`);
   const start = text.slice(0, 4000).toLowerCase();
   const kind = /<([a-z0-9]+:)?gpx[\s>]/.test(start) ? 'gpx' : /<([a-z0-9]+:)?trainingcenterdatabase[\s>]/.test(start) ? 'tcx' : null;
-  if (!kind) throw new FileError(`${name} isn't a GPX or TCX file.`);
-  const { fixes, points } = kind === 'gpx' ? gpx(text) : tcx(text);
+  if (!kind) throw new FileError(`${name} isn't a GPX, TCX or FIT file.`);
+  return check(name, kind === 'gpx' ? gpx(text) : tcx(text));
+}
+
+function check(name: string, { fixes, points }: Found): Recording {
+  if (points > MOST_FIXES) throw new FileError(`${name} has too many positions to read.`);
   if (points === 0) throw new FileError(`${name} has no recorded track in it.`);
   if (fixes.length < points / 2) {
     throw new FileError(`${name} has a route but no times, so there is nothing to race. Export the activity, not the route.`);
