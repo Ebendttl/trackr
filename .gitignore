@@ -18,3 +18,5 @@ next-env.d.ts
 
 # Evaluation output is regenerated
 /out/
+/test-results/
+/playwright-report/

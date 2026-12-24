@@ -4,19 +4,37 @@
   "private": true,
   "description": "A photo finish for GPS: did you really go faster, or was it GPS error?",
   "author": "Ebenezer Akinseinde",
-  "contributors": ["Fakolujo Micheal Ayomide (co-author of the original Trackr)"],
+  "contributors": [
+    "Fakolujo Micheal Ayomide (co-author of the original Trackr)"
+  ],
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
     "test": "vitest run",
     "evaluate": "tsx scripts/evaluate.ts",
     "check-real": "tsx scripts/check-real.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/big-shoulders": "^5.3.1",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
